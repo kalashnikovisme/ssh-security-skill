@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 - 2026-12-03
+
+- The skill now MUST ask whether the user has fallback access (provider console / rescue mode) before any change of the main SSH; if not, it researches project-specific ways to get one and guides the user to set up and test it (`references/fallback-access-and-backup.md`).
+- The skill now always offers a backup before the first change and routes it to `tramway-skill` (Ruby on Rails) or `kamal-deploy-skill` (other Kamal/Docker stacks).
+
 ## 0.4.0 - 2026-12-03
 
 - **Soft migration** is now the first, recommended option whenever the installed OpenSSH cannot meet the policy; "stay on the current/vulnerable setup" is never offered (SKILL.md 0.6a, `references/soft-migration.md`).

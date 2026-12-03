@@ -61,6 +61,8 @@ A materially changed plan voids earlier approvals: ask again. Record approvals w
 
 Before any risky change: the user keeps an existing working SSH session open; an **independent** new connection is verified; a fallback access path exists (the user checks the provider console / rescue mode themselves, you never receive cloud credentials); a rollback plan exists and was tested in a test environment; where useful, an automatic rollback with a time limit (`scripts/rollback_guard.py`). A saved session is not the only guarantee.
 
+**You MUST ask the user whether they have fallback access** (provider console or rescue mode) before any change to the main SSH service, even if they did not mention it. If they have none or are unsure, research how to get one for their specific project and guide them (`references/fallback-access-and-backup.md`). You MUST also offer a backup before the first change, routed to `tramway-skill` for Ruby on Rails apps or `kamal-deploy-skill` for other Kamal/Docker stacks.
+
 If there is no fallback access, **stop**: do not proceed to risky changes of the main SSH service.
 
 Never: close the only working port or auth method; disable root login before alternative admin access is proven; restart sshd with an unvalidated config (validate with `sshd -t -f` for the installed version first); clear `known_hosts` to bypass a check; disable `StrictHostKeyChecking`; ignore a changed host key (treat it as a possible attack, stop and tell the user); close the working session before verification ends.
@@ -112,7 +114,7 @@ You **lead**; the user does not have to know what to ask for.
 
 ## 3. Workflow
 
-1. **Intake (minimal, never a questionnaire).** Begin with what you can see yourself (this machine's client). Ask only what you cannot discover safely and need next: which server (as an alias), how commands may be run, whether console/rescue access exists, what depends on SSH. One question at a time, plain language, suggested default. Never ask for secrets, and never ask what "goal" the user has.
+1. **Intake (minimal, never a questionnaire).** Begin with what you can see yourself (this machine's client). Ask only what you cannot discover safely and need next: which server (as an alias), how commands may be run, whether console/rescue access exists (mandatory, see 0.5; if missing, research how to get it for this project), what depends on SSH, and the backup offer. One question at a time, plain language, suggested default. Never ask for secrets, and never ask what "goal" the user has.
 2. **Research current state** (before every audit/upgrade). Load `references/official-sources.md` and consult primary sources: OpenSSH release notes and security page, IETF drafts/RFCs, NIST/CISA/NSA/NCSC, the distribution's security tracker. Record for every recommendation: source, date checked, affected versions, standardization status, implementation status, limitations, maturity, applicability. Distinguish theory vs. demonstrated attack vs. implementation bug vs. quantum threat vs. experimental vs. standardized vs. production-ready. Version numbers in this skill are never authoritative.
 3. **Audit** (read-only). Load `references/audit.md`. Cover both client and server: cryptography (including what is **negotiated**, not just supported), software and patch status (with backports), access policy (effective config with `Include`/`Match`), network exposure, alternative insecure access paths.
 4. **Dependency map.** Load `references/compatibility.md` and the matching `integrations/*.md`. Build the compatibility matrix (`templates/compatibility-matrix.md`) from safe metadata and user answers; never scan CI secrets or private configs. The map is incomplete until the user confirms it.
@@ -136,6 +138,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Migration strategy | `references/migration.md` |
 | Test design incl. parallel sshd | `references/testing.md` |
 | Rollback / lockout recovery | `references/rollback.md` |
+| Fallback access research and backup offer (mandatory before changes; tramway-skill / kamal-deploy-skill) | `references/fallback-access-and-backup.md` |
 | Explaining choices to non-experts (use before any crypto decision) | `references/explain-for-non-experts.md` |
 | User-only key operations | `references/user-key-operations.md` |
 | Current-source research | `references/official-sources.md` |

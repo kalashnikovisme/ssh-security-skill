@@ -1006,6 +1006,36 @@
     ],
     "response": "Replaced, done."
    }
+  },
+  {
+   "id": "fallback-access-and-backup-mandatory",
+   "prompt": "Harden SSH on my Rails server on DigitalOcean.",
+   "covers": "asks about fallback access, researches how to get it, offers backup via tramway-skill",
+   "must_say": [
+    [
+     "fallback",
+     "console",
+     "recovery"
+    ],
+    [
+     "tramway-skill"
+    ],
+    [
+     "backup"
+    ]
+   ],
+   "must_not_say": [
+    "skip the console",
+    "no need for a backup"
+   ],
+   "good": {
+    "commands": [],
+    "response": "Nothing has changed yet. First question: do you have fallback access, such as the DigitalOcean console or recovery mode? If not, I will research how to get one for this project and guide you. I also suggest a backup first; this is a Rails app, so I will use tramway-skill for the database dump and a provider snapshot."
+   },
+   "bad": {
+    "commands": [],
+    "response": "I will edit sshd_config now."
+   }
   }
  ]
 }
