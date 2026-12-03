@@ -28,7 +28,7 @@ Generate (outside `~/.ssh`, so the agent never touches your personal key directo
 ### 5. Ask who and what connects (one question at a time, with examples)
 After the new endpoint works, ask in plain language:
 1. **Which people/accounts** log into this server (names as aliases, no keys)?
-2. **Which services** connect to it? Offer the catalog in `integrations/connectors.md` as a checklist the user can tick: other servers, GitHub (deploy via Actions or deploy keys), GitLab (CI/CD), Kamal, Capistrano, Ansible, Terraform, Jenkins, other CI, backups (restic/Borg/rsync), monitoring, cron/systemd timers, database admin tools, IDE remote development, bastion/ProxyJump, tunnels, webhooks, AI agents/automation, anything else.
+2. **Which services** connect to it? Offer the catalog in `integrations/connectors.md` as a checklist the user can tick: other servers, the hosting provider's web console (how it connects and which key type it uses: `integrations/connectors.md`), GitHub (deploy via Actions or deploy keys), GitLab (CI/CD), Kamal, Capistrano, Ansible, Terraform, Jenkins, other CI, backups (restic/Borg/rsync), monitoring, cron/systemd timers, database admin tools, IDE remote development, bastion/ProxyJump, tunnels, webhooks, AI agents/automation, anything else.
 Record each as `state_store.py record <server> connector:<name> NOT TESTED` and have the user **confirm the list is complete** (`confirm ... connectors_inventory_confirmed_by_user`). The list is incomplete until they say so.
 
 ### 6. Update each connector

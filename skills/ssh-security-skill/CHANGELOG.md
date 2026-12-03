@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 - 2026-12-03
+
+- New mandatory connector: the hosting provider's web console (DigitalOcean Droplet Console and equivalents). The skill asks, in the same inventory step as GitHub Actions, how it connects (user, provider-managed key type such as `ecdsa-sha2-nistp256`), tells the user how to open it, and keeps it working (recorded as a provider-imposed dependency under the quantum-strict policy, PASS only after the user confirms console login).
+
 ## 0.5.0 - 2026-12-03
 
 - The skill now MUST ask whether the user has fallback access (provider console / rescue mode) before any change of the main SSH; if not, it researches project-specific ways to get one and guides the user to set up and test it (`references/fallback-access-and-backup.md`).

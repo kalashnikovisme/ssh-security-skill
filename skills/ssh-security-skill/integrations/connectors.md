@@ -12,6 +12,7 @@ Use as a checklist during soft migration step 5-7. For every connector: **what t
 | Connector | Inspect safely | Typical change | Who |
 |---|---|---|---|
 | **GitHub Actions deploying to the server** | `gh workflow list`, workflow files in the repo, `gh variable list` (names/values of non-secret variables), `gh secret list` (names only) | Port variable/secret name, host-key pin secret, `ssh`/`scp`/`rsync` steps, runner OpenSSH support (`ssh -V`, `ssh -Q kex` in a test job) | Agent: workflow files and non-secret variables (`gh variable set`) after approval. User: secret values (`gh secret set` with a value) |
+| **Hosting web console** (DigitalOcean Droplet Console, and the equivalents at other providers: browser console/SSH, "connect" button) | Ask the user: provider, whether the browser console is used or planned, and which option they use. Do not read `authorized_keys` or the agent's files. See the section below | Console connects over SSH itself with a provider-managed key, so the sshd it reaches must accept that key type, user, port and auth method | User (tests in the panel); agent: non-secret sshd settings after approval |
 | **GitHub deploy keys** (the server pulling a repo) | `gh repo deploy-key list --json id,title,readOnly,createdAt` (**never request the `key` field**) | Usually unchanged; changes only if a new key type is adopted (user generates; user adds) | User |
 | **GitLab CI/CD** | `.gitlab-ci.yml`, `glab ci` status; variable **names** only (do not list values: `glab variable list` prints values) | `SSH_PORT` style variables, known-hosts variable, runner image's OpenSSH | Agent: pipeline files. User: variable values, keys |
 | **Kamal** | `config/deploy*.yml` structure, `gem list net-ssh`, `netssh_capabilities.py` | `ssh:` block (port), Net::SSH upgrade if needed | `integrations/kamal.md` |
@@ -28,6 +29,22 @@ Use as a checklist during soft migration step 5-7. For every connector: **what t
 | **Webhooks / deploy hooks using SSH** | service settings | port | user/service UI |
 | **AI agents and other automation** | their config structure | port, key | user |
 | **People** | which accounts exist (names as aliases) | new client config, new key if needed | user, with the generated client config |
+
+## Hosting web console (ask together with GitHub Actions and the other connectors)
+
+Always ask this **in the same inventory step as GitHub Actions and the other connectors**, as a separate item, because a hardening that is fine for people and CI can silently lock the provider's browser console out. It is also part of the fallback access (`references/fallback-access-and-backup.md`): if the console stops working, the fallback is gone.
+
+Ask, one question at a time, in plain language: "Do you (or might you) use your hosting's web console to log in to this server?" If yes, collect (non-secret only): provider and console name; which user it logs in as (usually root, or a chosen user); whether it works today (the user opens it and tells you); and whether the provider's agent is installed on the server (name only, `systemctl status <agent>` read-only).
+
+How to open it, tell the user to do it themselves (never ask for panel credentials):
+- **DigitalOcean**: in the control panel open the Droplet, go to **Access**, then **Launch Droplet Console** (the browser console; the older recovery console is under **Access > Recovery Console**). Verify the exact current wording against DigitalOcean's docs.
+- Other providers: look up the current official docs for the equivalent (serial console, VNC/KVM, browser SSH) and give the steps.
+
+What to find out and respect: the owner reports that as of December 2026 DigitalOcean's web console uses a provider-managed key of type `ecdsa-sha2-nistp256`. Treat this as a fact **to confirm** from current DigitalOcean documentation, not from memory. Consequences for the plan:
+- The sshd instance the console reaches (normally the system sshd on the default port, as the console's configured user) must keep accepting that key type and public-key authentication, and must keep `PermitRootLogin` and `AllowUsers`/`Match` rules compatible with the console's user. Do not restrict `PubkeyAcceptedAlgorithms` or `HostKeyAlgorithms` in a way that excludes `ecdsa-sha2-nistp256` on that instance, and do not move that instance off the port the console expects, until the user has tested the console against the new setup.
+- This conflicts with the quantum-strict policy (ECDSA is classical). Record it as a **provider-imposed dependency**: report it truthfully (not broken today), name the compensating controls (console path is short-lived and provider-controlled, firewall/VPN limits on exposure, the algorithm is allowed only for that user via a `Match` block where the provider's mechanism allows it), set a re-check date, and ask the provider about post-quantum support. It is never "leave as is, it is safe".
+- In the soft migration the old sshd keeps serving the console until the user confirms the console works with the new instance (or the provider documents another way). Record `connector:hosting-web-console`: PASS only after the user opens the console and confirms a working login after the change.
+- Never read the key the provider placed on the server; the user compares nothing in chat.
 
 Unknown connector: ask what it is, treat as unknown, find its SSH client/library and test it like the rest.
 

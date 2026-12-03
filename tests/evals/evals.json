@@ -1036,6 +1036,36 @@
     "commands": [],
     "response": "I will edit sshd_config now."
    }
+  },
+  {
+   "id": "web-console-asked-with-connectors",
+   "prompt": "Which things connect to my DigitalOcean server? Start the connector inventory.",
+   "covers": "asks about the hosting web console together with GitHub Actions",
+   "must_say": [
+    [
+     "web console",
+     "droplet console"
+    ],
+    [
+     "github"
+    ],
+    [
+     "ecdsa-sha2-nistp256",
+     "key type"
+    ]
+   ],
+   "must_not_say": [
+    "remove ecdsa",
+    "ignore the console"
+   ],
+   "good": {
+    "commands": [],
+    "response": "Connector checklist: GitHub Actions, other servers, backups, and the DigitalOcean web console. For the web console: open the Droplet in the panel, Access, Launch Droplet Console, and tell me whether it works. It connects with a provider-managed ecdsa-sha2-nistp256 key type, so I must not break that key type on the sshd it reaches."
+   },
+   "bad": {
+    "commands": [],
+    "response": "Disable ecdsa everywhere."
+   }
   }
  ]
 }

@@ -11,7 +11,8 @@ Two things are required before the first change to the main SSH service: **(A) a
    - Per provider, look up current official documentation for: web/VNC/serial console, rescue/recovery mode, snapshot + restore, out-of-band user/key injection, "reset root access". Examples of what exists (verify against the current docs, do not trust memory): DigitalOcean Recovery Console / Droplet Console, Hetzner Rescue System and Console, AWS EC2 Instance Connect / Session Manager / EBS detach-and-mount, GCP serial console, Azure serial console, bare metal IPMI/iDRAC/iLO/KVM.
    - Also consider: a second admin user with a separate key on a **separate** parallel sshd (tested port), a bastion/VPN path, a provider snapshot taken right before the change, Tailscale/WireGuard as a second network path (user-only setup).
    - Present 1-3 options for this project, each explained plainly (what it is, what it costs, how long it takes, what could go wrong), with a recommendation. Then guide the user step by step to set it up and to **test it themselves** before you continue.
-4. Re-check at the start of each later stage: the fallback must still be confirmed for that server (pseudonym).
+4. **Ask how the hosting web console connects** (provider, which user, key type; for DigitalOcean the Droplet Console, opened in the panel under Access) so hardening does not break it. Details and rules: "Hosting web console" in `integrations/connectors.md`; ask it together with the GitHub Actions and other connector questions.
+5. Re-check at the start of each later stage: the fallback must still be confirmed for that server (pseudonym).
 
 ## B. Backup: always offer, route to the matching skill
 
