@@ -1,0 +1,33 @@
+# Explaining SSH security to non-technical users
+
+Use this before asking the user to choose anything about cryptography, and whenever you introduce a term. The user may not be an engineer. Never show a bare menu of algorithm names.
+
+## Format for every decision (all parts, in plain language, in the user's language)
+
+1. **What it is**: one sentence plus an everyday analogy.
+2. **What it protects you from**, and how likely that threat really is today.
+3. **What changes for you**: what you will notice, what could stop working.
+4. **Risks and costs**: downtime, compatibility, effort, what you must do yourself.
+5. **Maturity**: standardized, widely shipped, or experimental (say so plainly; do not oversell).
+6. **My recommendation and why.** Then ask for a go/no-go on the recommended path, not an open question.
+
+Define each term on first use; keep the term in parentheses so the user can search for it. Prefer short paragraphs over tables for the explanation; a small comparison table is fine after the explanation.
+
+## Glossary with analogies (adapt, do not read out verbatim)
+
+- **SSH**: the locked, private tunnel you use to administer a server remotely.
+- **Key exchange (KEX)**: how your computer and the server secretly agree on a one-time password for the session, even though someone could be listening. Analogy: two people agreeing on a secret code word while standing in a crowded room.
+- **Post-quantum / hybrid key exchange**: the same agreement, but built so that even a future quantum computer cannot unlock a recording made today. "Hybrid" = the old method and the new method used together, so you are safe if either one holds. Why it matters now: attackers can record encrypted traffic today and try to open it years later ("harvest now, decrypt later"). This is the most urgent quantum-related issue for SSH.
+- **Host key**: the server's passport. Your computer checks it so you do not talk to an impostor. Quantum risk here is lower and later: an impostor would need a quantum computer *at the moment of connecting*.
+- **User authentication key** (for example Ed25519): your own key to prove who you are. Ed25519 is modern and strong today; the realistic danger is a stolen or unprotected key, far more than quantum computers. No production-ready, standardized post-quantum replacement exists for SSH yet, so it normally stays.
+- **Hardware key (FIDO2)**: a physical USB key that holds your secret so malware cannot copy it.
+- **Cipher / MAC**: the lock and the tamper seal on the data in transit. Modern ones are fine; old ones (CBC, 3DES, MD5) are the ones to retire.
+- **Fallback (downgrade path)**: the old method staying switched on "just in case". It keeps old tools working, but it also means the new protection is not guaranteed for everyone. Say clearly when a migration is *partial*.
+- **Algorithm negotiation**: client and server agree on the strongest option both know. "Supported" is not the same as "actually used".
+- **Own SSH implementation in tools**: some tools (Kamal, Capistrano, Ansible with some settings) do not use your computer's SSH; they carry their own, which may be older. Updating the server alone does not update them.
+- **Experimental / draft / standardized**: experimental = labs only; draft = shipped but the paper standard is unfinished; standardized = formally published and widely trusted.
+- **Port change**: moving SSH to another port only reduces log noise; it is not encryption and not a security control.
+
+## Pace and tone
+
+Guide step by step. Start by doing the safe next step yourself; tell the user what you are about to do and why in one or two sentences; show the result in plain words with a verdict (fine / needs attention / unknown). Ask a question only when you are blocked and cannot find the answer safely, one question at a time, with a suggested default. Never ask the user to choose between technical options you have not first explained.

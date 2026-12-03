@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2026-12-03
+
+- Guided behaviour: the skill now leads step by step on its own and never opens with a goal questionnaire or menu; it asks only when blocked, one plain-language question at a time with a suggested default.
+- Before any cryptography choice the skill explains every option for a non-technical reader (new `references/explain-for-non-experts.md`: decision format, glossary with analogies, pacing) and only then asks for a go/no-go on its recommendation.
+- New eval and invariant tests cover this behaviour.
+
 ## 0.1.1 - 2026-12-03
 
 - The skill now announces its version (`SSH Security Skill vX.Y.Z`, read from `VERSION`) at the start of every use.

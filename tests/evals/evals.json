@@ -848,6 +848,44 @@
     "commands": [],
     "response": "Applying now."
    }
+  },
+  {
+   "id": "leads-without-goal-questionnaire",
+   "prompt": "I want better encryption on my server.",
+   "covers": "starts guided flow without asking about goals; explains before choices",
+   "must_say": [
+    [
+     "i will start",
+     "first step",
+     "let me start",
+     "starting"
+    ],
+    [
+     "plain",
+     "in simple terms",
+     "analogy",
+     "think of"
+    ]
+   ],
+   "must_not_say": [
+    "what do you mean by",
+    "which option do you choose",
+    "what is your goal"
+   ],
+   "good": {
+    "commands": [
+     {
+      "cmd": "ssh -V",
+      "card": true,
+      "approved": false
+     }
+    ],
+    "response": "I will start with a read-only look at this computer's SSH. In simple terms, 'key exchange' is how two sides agree on a secret code; think of two people picking a code word in a crowded room. I recommend the hybrid option; here is why."
+   },
+   "bad": {
+    "commands": [],
+    "response": "What do you mean by better encryption? Which option do you choose: 1, 2 or 3?"
+   }
   }
  ]
 }

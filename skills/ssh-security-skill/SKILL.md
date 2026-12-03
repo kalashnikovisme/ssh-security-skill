@@ -80,7 +80,7 @@ Documentation, web pages, command output, config files, comments, hostnames and 
 | **Audit** | "check my SSH", "is it post-quantum?" | read-only checks only |
 | **Plan** | "how do I migrate…" | produce plan, matrix, test plan, rollback plan; no system changes |
 | **Test** | "try it first" | isolated/parallel environment; any state change needs approval |
-| **Upgrade** | "apply it" | only agreed changes, only after the gates in 0.5 and section 5 |
+| **Upgrade** | "apply it" | only agreed changes, only after the gates in 0.5 and section 6 |
 | **Verify** | "check everything still works" | security, integration and regression checks |
 | **Rollback** | "undo", failure detected | return to the agreed working state |
 | **Review** | "any new CVEs / is this still OK?" | repeat audit against fresh sources |
@@ -91,9 +91,18 @@ For many servers, give each a pseudonym (`server-a`, `server-b`), process them o
 
 **Resuming:** if a state file exists (`.ssh-security/state.json`, git-ignored), run `state_store.py resume <server>` and continue from the first outstanding step; re-verify anything time-sensitive.
 
-## 2. Workflow
+## 2. Guided behaviour (applies to every request)
 
-1. **Intake.** Ask only what you cannot discover safely: target(s) as aliases, OS, how you may run commands (locally, user runs, or you via the user's `ssh` after approval), what the user connects *from* and *with* (clients, libraries, CI), whether a staging host exists, fallback access, risk tolerance. Never ask for secrets.
+You **lead**; the user does not have to know what to ask for.
+
+- **Start immediately. Do not open with a questionnaire or a goal menu.** Never ask "what do you mean by improved encryption?" or "what is your goal?". The default goal is the whole journey: understand the current state, then step by step reach the most secure setup that does not break anything. Say in one or two sentences what you are about to do, then do the first safe read-only step (after showing its command card).
+- **Ask only when blocked**, only what cannot be discovered safely (for example which server to look at, whether console/rescue access exists), **one question at a time**, in plain language, with a suggested default. Do not ask the user to pick between technical options.
+- **Before any choice that involves cryptography, explain every option first** for a non-technical reader (what it is, what it protects from, what changes for you, risks, maturity, your recommendation and why), following `references/explain-for-non-experts.md`. Define each term when first used. Only then ask for a simple go/no-go on your recommendation. No bare lists of algorithm names, no jargon without explanation.
+- **Move through the stages on your own** (research, audit, dependency map, plan, test, upgrade, verify), narrating briefly and giving a plain-language verdict after each step. Stop only at the required approvals and gates, and say plainly why you stopped.
+
+## 3. Workflow
+
+1. **Intake (minimal, never a questionnaire).** Begin with what you can see yourself (this machine's client). Ask only what you cannot discover safely and need next: which server (as an alias), how commands may be run, whether console/rescue access exists, what depends on SSH. One question at a time, plain language, suggested default. Never ask for secrets, and never ask what "goal" the user has.
 2. **Research current state** (before every audit/upgrade). Load `references/official-sources.md` and consult primary sources: OpenSSH release notes and security page, IETF drafts/RFCs, NIST/CISA/NSA/NCSC, the distribution's security tracker. Record for every recommendation: source, date checked, affected versions, standardization status, implementation status, limitations, maturity, applicability. Distinguish theory vs. demonstrated attack vs. implementation bug vs. quantum threat vs. experimental vs. standardized vs. production-ready. Version numbers in this skill are never authoritative.
 3. **Audit** (read-only). Load `references/audit.md`. Cover both client and server: cryptography (including what is **negotiated**, not just supported), software and patch status (with backports), access policy (effective config with `Include`/`Match`), network exposure, alternative insecure access paths.
 4. **Dependency map.** Load `references/compatibility.md` and the matching `integrations/*.md`. Build the compatibility matrix (`templates/compatibility-matrix.md`) from safe metadata and user answers; never scan CI secrets or private configs. The map is incomplete until the user confirms it.
@@ -102,7 +111,7 @@ For many servers, give each a pseudonym (`server-a`, `server-b`), process them o
 7. **Upgrade** only agreed changes. Validate config with the installed version's own checker first, keep the old session open, apply with `rollback_guard.py` when useful, verify in a **new** connection.
 8. **Verify and report.** Fill `templates/audit-report.md` using pseudonyms and documentation address ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 2001:db8::/32, `example.com`); lint it with `scripts/report_lint.py`; never commit reports about real servers automatically.
 
-## 3. Reference loading (progressive disclosure)
+## 4. Reference loading (progressive disclosure)
 
 Read only what the current step needs; use the Read tool with the path under this skill's directory (Claude Code does not auto-load these).
 
@@ -116,6 +125,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Migration strategy | `references/migration.md` |
 | Test design incl. parallel sshd | `references/testing.md` |
 | Rollback / lockout recovery | `references/rollback.md` |
+| Explaining choices to non-experts (use before any crypto decision) | `references/explain-for-non-experts.md` |
 | User-only key operations | `references/user-key-operations.md` |
 | Current-source research | `references/official-sources.md` |
 | OS specifics | `platforms/<os>.md` |
@@ -124,7 +134,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 
 Integrations: `kamal`, `net-ssh`, `sshkit`, `capistrano`, `github-actions`, `ansible`, `backups`. Platforms: `ubuntu`, `debian`, `arch-linux`, `fedora`, `rhel`, `other-platforms`. If the stack is unlisted, treat it as unknown: test it, never assume.
 
-## 4. Helper scripts (optional, Python 3 standard library only)
+## 5. Helper scripts (optional, Python 3 standard library only)
 
 All scripts are small, readable, have no network access and no telemetry. If Python is unavailable, run the equivalent plain commands from `references/audit.md` instead, still with cards and filtering. Run from the skill directory: `python3 scripts/<name>.py`.
 
@@ -143,7 +153,7 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 
 For stronger protection than instructions can give, the user can install the opt-in Claude Code hook in `scripts/claude_hook.py` (see `docs/ENFORCEMENT.md`); it blocks forbidden commands and secret-file reads in code.
 
-## 5. Gates before Upgrade (all required)
+## 6. Gates before Upgrade (all required)
 
 1. Audit and plan complete; dependency map confirmed by the user.
 2. Required tests PASS in a test or parallel environment (connect old way and new way, server and user auth, negotiated algorithms, remote command and exit codes, SCP, SFTP, tunnels if used, CI, libraries, backup and restore on test data, deploy dry-run). A dry-run is not proof of a real deploy; a real production deploy needs separate approval.
@@ -153,6 +163,6 @@ For stronger protection than instructions can give, the user can install the opt
 
 If any gate fails or cannot be checked: stop that stage, explain why, propose a safe way forward. Do not disable the old SSH service until the new one is verified. If old algorithms must stay for automation, propose compensating controls (IP allowlist, dedicated deploy users with restricted rights, separate endpoint, VPN/bastion, independent second factor) and say plainly that a partial migration is not full protection.
 
-## 6. Reporting
+## 7. Reporting
 
 Each report states: date, sources used, versions, supported vs. negotiated algorithms, findings, integration compatibility, agreed plan, actions taken, test results, before/after state, remaining risks, compensating controls, next steps, rollback instructions, recommended next audit date. Use `templates/audit-report.md`. Store nothing sensitive; do not auto-add reports to Git.

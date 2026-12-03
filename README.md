@@ -24,7 +24,7 @@ It does not just hand out advice. It walks you through research of the current s
 - "Set up the most secure SSH access for my infrastructure."
 - "Check my servers and help me move to the most secure modern SSH authentication without breaking anything."
 
-The agent infers the mode (Audit, Plan, Test, Upgrade, Verify, Rollback, Review); you do not need to know the names. It replies in your language; the documentation is English.
+The agent infers the mode (Audit, Plan, Test, Upgrade, Verify, Rollback, Review); you do not need to know the names. It leads step by step on its own, asks only what it truly cannot find out safely (one plain question at a time), and explains every cryptography choice in non-technical language before asking for a decision. It replies in your language; the documentation is English.
 
 ## Install
 
@@ -97,7 +97,7 @@ python3 -m unittest discover -s tests          # 50+ tests: policy gate, filters
 python3 tools/check_all.py                     # structure, links, markdown, secret scan, report lint
 ```
 
-28 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
+29 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
 
 ## Limitations
 
