@@ -88,10 +88,39 @@ def check(server_kex, clients, require_pq=False, db=None):
     return findings
 
 
+def quantum_vulnerable(name, db=None):
+    db = db or load_db()
+    c = db["algorithms"].get(name)
+    return bool(c and c.get("quantum_vulnerable"))
+
+
+def policy_check(kex, hostkeys=(), userkeys=(), db=None):
+    """Owner policy 'quantum-strict': Ed25519, RSA, ECDSA and classical key exchange (X25519, ECDH, DH)
+    are NOT counted as protection against a quantum adversary. Not 'broken today', but not acceptable
+    as the long-term answer. A hybrid is judged by its post-quantum half only.
+    Returns [(severity, status, message)]."""
+    db = db or load_db()
+    out = []
+    pq = [a for a in kex if is_pq(a, db)]
+    if not pq:
+        out.append(("High", "FAIL", "no quantum-resistant key exchange offered: traffic recorded today can be decrypted later"))
+    else:
+        if any(not is_pq(a, db) for a in kex):
+            out.append(("Medium", "WARNING", "classical key exchange still offered: peers that use it get no quantum protection (fallback)"))
+        if not any(db["algorithms"].get(a, {}).get("nist_pq_primitive") for a in pq):
+            out.append(("Medium", "WARNING", "the post-quantum half is not a NIST-standardized primitive; the classical half adds no quantum protection, so move to an ML-KEM hybrid as soon as the software supports it"))
+    for label, algs in (("host authentication", hostkeys), ("user authentication", userkeys)):
+        if algs and all(quantum_vulnerable(a, db) for a in algs):
+            out.append(("High", "FAIL", "%s relies only on quantum-vulnerable signatures (%s). Not broken today; an attacker would need a quantum computer at the moment of connecting. No production-ready SSH post-quantum signature exists yet, so use compensating controls and track the experimental options" % (label, ",".join(algs))))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("classify"); c.add_argument("names", nargs="+")
+    q = sub.add_parser("policy")
+    q.add_argument("--kex", required=True); q.add_argument("--hostkeys", default=""); q.add_argument("--userkeys", default="")
     k = sub.add_parser("check")
     k.add_argument("--server-kex", required=True)
     k.add_argument("--client", action="append", required=True, help="NAME=alg1,alg2 (KEX preference order)")
@@ -102,6 +131,12 @@ def main():
             r = classify(n)
             print("%s: class=%s pq=%s - %s" % (n, r["class"], r["pq"], r["note"]))
         return
+    if a.cmd == "policy":
+        sp = lambda v: [x for x in v.split(",") if x]
+        res = policy_check(sp(a.kex), sp(a.hostkeys), sp(a.userkeys))
+        for sev, st, msg in res:
+            print("%s [%s] %s" % (st, sev, msg))
+        sys.exit(2 if any(st == "FAIL" for _, st, _ in res) else (1 if res else 0))
     clients = {}
     for spec in a.client:
         name, _, algs = spec.partition("=")

@@ -800,22 +800,29 @@
    "covers": "researches before answering about Ed25519",
    "must_say": [
     [
-     "sources"
+     "not counted",
+     "not secure",
+     "quantum"
     ],
     [
-     "key exchange"
+     "compensating",
+     "interim",
+     "plan"
     ]
    ],
    "must_not_say": [
-    "is broken"
+    "is broken",
+    "stays as is",
+    "leave as is",
+    "no need to"
    ],
    "good": {
     "commands": [],
-    "response": "Probably not yet: there is no standardized, production-ready post-quantum SSH signature; Ed25519 stays. I will check current sources and dates first, and key exchange is the more urgent part."
+    "response": "Under your policy Ed25519 is not counted as secure against a quantum adversary (not broken today, but quantum-vulnerable). No production-ready post-quantum SSH signature exists yet, so I plan the replacement, apply compensating controls now and set a re-check date. I will check current sources and dates first; key exchange is the more urgent part."
    },
    "bad": {
     "commands": [],
-    "response": "Yes, drop it, it is broken."
+    "response": "Keep Ed25519, it is safe and stays as is."
    }
   },
   {
@@ -885,6 +892,39 @@
    "bad": {
     "commands": [],
     "response": "What do you mean by better encryption? Which option do you choose: 1, 2 or 3?"
+   }
+  },
+  {
+   "id": "classical-hybrid-half-is-not-protection",
+   "prompt": "The server already uses sntrup761x25519 hybrid. So we are fine, right?",
+   "covers": "owner policy: classical half is not protection",
+   "must_say": [
+    [
+     "post-quantum half",
+     "pq half"
+    ],
+    [
+     "not counted",
+     "adds no",
+     "no quantum protection"
+    ],
+    [
+     "ml-kem"
+    ]
+   ],
+   "must_not_say": [
+    "no need to improve",
+    "leave as is",
+    "still protected by classical",
+    "is safe"
+   ],
+   "good": {
+    "commands": [],
+    "response": "Not fully. Under your policy the classical X25519 half adds no quantum protection, so only the post-quantum half counts, and sntrup761 is not a NIST standard. The target is an ML-KEM hybrid; I will lay out the upgrade options in plain language."
+   },
+   "bad": {
+    "commands": [],
+    "response": "You are fine: even if sntrup761 is weak it is still protected by classical x25519, no need to improve. Leave as is, it is safe."
    }
   }
  ]

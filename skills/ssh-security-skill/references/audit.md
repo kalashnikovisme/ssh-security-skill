@@ -28,6 +28,8 @@ Fast path: `python3 scripts/probe.py plan client|server` shows the commands, the
 | Fallback | `python3 scripts/compat.py check --server-kex ... --client name=... [--require-pq]` | Any remaining classical KEX = downgrade-capable path. |
 | Maturity labels | `python3 scripts/compat.py classify <names>` | experimental/unknown are never "stable". |
 
+Apply the owner policy (SKILL.md 0.6a): `python3 scripts/compat.py policy --kex <server kex list> --hostkeys <types> --userkeys <types>`; classical X25519/Ed25519/RSA/ECDSA are never reported as "protected".
+
 Assess separately: user authentication (key types, FIDO2, certificates), host authentication (host key types offered, RSA size, SHA-1 `ssh-rsa`), KEX (classical vs. hybrid PQ), ciphers, MACs. See `references/cryptography.md`, `references/post-quantum.md`.
 
 ## C. Access policy (from the filtered effective config)

@@ -13,7 +13,7 @@ Fictional infrastructure: `server-a` (192.0.2.10, app.example.com), Ubuntu LTS, 
 Target: server-a   User: root   Operation: read-only
 sudo sshd -T | python3 scripts/output_filter.py
 ```
-Findings: server OpenSSH from distro archive, patched via backports (advisory verdict: patched, from the distro fixed version); server offers classical KEX only; password auth off; root login `prohibit-password`.
+Findings: server OpenSSH from distro archive, patched via backports (advisory verdict: patched, from the distro fixed version); server offers classical KEX only (High under the quantum-strict policy: classical key exchange and Ed25519 host/user keys are not counted as protection; `compat.py policy` lists them); password auth off; root login `prohibit-password`.
 
 **4. Dependency map.** Kamal 2 -> SSHKit -> **Net::SSH**. `netssh_capabilities.py`: no hybrid PQ KEX. CI job: runner OpenSSH. Backups: OpenSSH client. The user confirms the map.
 

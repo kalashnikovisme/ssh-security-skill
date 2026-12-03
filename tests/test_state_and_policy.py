@@ -147,6 +147,36 @@ class CompatTests(unittest.TestCase):
         self.assertTrue(any(s == "FAIL" for s, _ in r["server"]))
 
 
+class QuantumStrictPolicy(unittest.TestCase):
+    def kinds(self, res):
+        return [(s, st) for s, st, _ in res]
+
+    def test_classical_only_kex_is_high_fail(self):
+        res = compat.policy_check(["curve25519-sha256", "ecdh-sha2-nistp256"], ["ssh-ed25519"], ["ssh-ed25519"])
+        self.assertIn(("High", "FAIL"), self.kinds(res))
+        self.assertGreaterEqual(len([1 for s, st, m in res if "signatures" in m]), 2)
+
+    def test_classical_half_of_hybrid_gives_no_credit(self):
+        res = compat.policy_check(["sntrup761x25519-sha512", "curve25519-sha256"], [], [])
+        text = " ".join(m for _, _, m in res)
+        self.assertIn("no quantum protection", text)
+        self.assertIn("not a NIST-standardized", text)
+
+    def test_mlkem_hybrid_alone_has_no_kex_finding(self):
+        self.assertEqual(compat.policy_check(["mlkem768x25519-sha256"], [], []), [])
+
+    def test_signature_findings_stay_truthful(self):
+        res = compat.policy_check(["mlkem768x25519-sha256"], ["ssh-ed25519"], [])
+        msg = " ".join(m for _, _, m in res)
+        self.assertIn("Not broken today", msg)
+        self.assertIn("compensating controls", msg)
+
+    def test_flags_in_data(self):
+        for n in ("ssh-ed25519", "ssh-rsa", "rsa-sha2-512", "ecdsa-sha2-nistp256", "curve25519-sha256"):
+            self.assertTrue(compat.quantum_vulnerable(n), n)
+        self.assertFalse(compat.quantum_vulnerable("mlkem768x25519-sha256"))
+
+
 class AdvisoryTests(unittest.TestCase):
     def test_distro_backport_is_patched_despite_old_upstream(self):
         v, _ = advisory.verdict("distro", installed="1:8.9p1-3ubuntu0.13", distro_fixed="1:8.9p1-3ubuntu0.10",

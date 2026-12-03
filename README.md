@@ -6,6 +6,10 @@ It does not just hand out advice. It walks you through research of the current s
 
 > **Status:** v0.1.0. MIT licensed.
 
+## Default security policy: quantum-strict
+
+The skill does **not** count Ed25519, RSA, ECDSA or classical key exchange (X25519, ECDH, DH) as protection against a quantum adversary. They are reported as findings (not "broken today", but not acceptable long-term), a hybrid key exchange is judged by its post-quantum half only, and "leave as is, it is safe" is never an end state. Where no mature fix exists yet (post-quantum SSH signatures) it plans compensating controls and re-checks. See `SKILL.md` section 0.6a.
+
 ## Why it exists
 
 - SSH hardening advice goes stale quickly (new OpenSSH releases, post-quantum key exchange, removed algorithms, CVEs with distro backports).
@@ -97,7 +101,7 @@ python3 -m unittest discover -s tests          # 50+ tests: policy gate, filters
 python3 tools/check_all.py                     # structure, links, markdown, secret scan, report lint
 ```
 
-29 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
+30 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
 
 ## Limitations
 

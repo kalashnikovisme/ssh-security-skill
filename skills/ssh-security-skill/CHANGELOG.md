@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-12-03
+
+- New default owner policy **quantum-strict** (`SKILL.md` 0.6a): Ed25519, RSA, ECDSA and classical key exchange are not counted as protection against a quantum adversary; hybrids are judged by their post-quantum half only; "leave as is, it is safe" is never an end state. Reports stay truthful ("not broken today").
+- `compat.py policy` applies the policy; `data/algorithms.json` gains `quantum_vulnerable` and `nist_pq_primitive` flags.
+- Fixed advice that treated the classical half of a hybrid as protection and that said Ed25519 simply stays.
+- New evals and tests for the policy.
+
 ## 0.2.0 - 2026-12-03
 
 - Guided behaviour: the skill now leads step by step on its own and never opens with a goal questionnaire or menu; it asks only when blocked, one plain-language question at a time with a suggested default.

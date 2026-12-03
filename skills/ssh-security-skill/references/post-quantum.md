@@ -24,10 +24,11 @@
 | Is PQ actually **used**? | `negotiated.py` shows `kex:` |
 | Do **libraries** (Kamal, CI) support it? | `netssh_capabilities.py`, library release notes, test connection |
 | Is **fallback** still possible? | server KEX list still has classical algorithms |
-| Can we drop Ed25519? | Almost never alone: no standardized PQ SSH signature in production; keep Ed25519 (or its hybrid) |
+| Can we drop Ed25519? | Not yet: no production-ready PQ SSH signature. Under the owner policy Ed25519 is a High finding (not protection against a quantum adversary): plan the replacement, apply compensating controls now, keep Ed25519 only as an acknowledged interim, never as "safe" |
 
 ## Migration meaning
 
+- A hybrid is judged by its PQ half. If the PQ half is not NIST-standardized (sntrup761), the target is an ML-KEM hybrid; the classical X25519 half adds nothing against a quantum adversary.
 - Enabling PQ KEX on the server while keeping a classical KEX = PQ for capable clients, classical for the rest. Report as **partial**; list the clients left on classical; plan their upgrade; only then consider removing classical KEX (and only with a tested rollback).
 - Removing classical KEX is a compatibility-breaking change: gate it with the full test plan.
 - Moving user auth to an experimental PQ signature is **Future** unless sources show it is production-ready; say so plainly, offer experiment-in-parallel-sshd only.

@@ -2,6 +2,10 @@
 
 Do not hard-code "good lists". Re-check against `references/official-sources.md` each time; `data/algorithms.json` is a labelled starting point, not authority. Keep the evidence classes apart (see official-sources.md).
 
+## Policy lens: quantum-strict (default, SKILL.md 0.6a)
+
+Every algorithm carries `quantum_vulnerable` and `nist_pq_primitive` flags in `data/algorithms.json`. Classical = not protection against a quantum adversary (not "broken today"). Run `python3 scripts/compat.py policy --kex <list> --hostkeys <list> --userkeys <list>` and report its findings.
+
 ## Layers (assess each separately)
 
 | Layer | Question | Typical findings |
@@ -21,7 +25,7 @@ Do not hard-code "good lists". Re-check against `references/official-sources.md`
 
 ## Algorithm notes (verify before relying)
 
-- **Ed25519**: standardized (RFC 8709), widely deployed, fast, good classical security. Not quantum-resistant for signatures. Question "can we drop Ed25519?": only if every client/library supports the replacement and the replacement is mature; otherwise keep it, ideally as the classical half of a hybrid.
+- **Ed25519**: standardized (RFC 8709), widely deployed, fast, strong against classical attackers, but **quantum-vulnerable** and therefore *not counted as protection* under the owner policy (SKILL.md 0.6a). Replace it when a production-ready SSH post-quantum signature exists and all clients/libraries support it; until then it is a High finding with compensating controls and a planned re-check, never a "leave as is, safe" answer.
 - **RSA**: acceptable only with SHA-2 signatures (`rsa-sha2-256/512`) and adequate size; `ssh-rsa` as a *signature name* means SHA-1 (deprecated); the key itself may be fine.
 - **ECDSA (NIST curves)**: standardized; implementation-sensitive (nonce handling); no advantage over Ed25519 for new keys, but not "broken".
 - **DSA**: removed upstream; any use is a finding.
