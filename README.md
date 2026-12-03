@@ -4,7 +4,7 @@ An AI skill (for Claude Code, Codex and other Agent Skills-compatible agents) th
 
 It does not just hand out advice. It walks you through research of the current security state, a read-only audit, a dependency map, a tested migration plan, explicit approvals, the change itself, verification, rollback, and a report that contains no secrets.
 
-> **Status:** v0.1.0, not yet published. Licensed MIT (matches the other skills' README; confirm before publishing).
+> **Status:** v0.1.0. MIT licensed.
 
 ## Why it exists
 
@@ -28,10 +28,10 @@ The agent infers the mode (Audit, Plan, Test, Upgrade, Verify, Rollback, Review)
 
 ## Install
 
-Claude Code (plugin marketplace, after you publish the repo):
+Claude Code (plugin marketplace):
 
 ```text
-/plugin marketplace add <your-github-user>/ssh-security-skill
+/plugin marketplace add kalashnikovisme/ssh-security-skill
 /plugin install ssh-security-skill@ssh-security-skill-marketplace
 ```
 
