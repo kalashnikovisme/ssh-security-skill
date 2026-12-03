@@ -34,7 +34,7 @@ REQUIRED_IN_SKILL_MD = [
     "Negative tests PASS", "no unplanned fallback",
     "partial migration is not full protection",
     "not a technical guarantee", "docs/ENFORCEMENT.md",
-    "Reply in the user's language",
+    "Reply in the user's language", "SSH Security Skill vX.Y.Z",
     "even when the user gives you root",
 ]
 

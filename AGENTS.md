@@ -24,18 +24,22 @@ Python 3 standard library only, no network, no telemetry, no `shell=True`. Safe 
 
 Update `README.md` when a change affects what the skill does from a user's perspective (new modes, platforms, integrations, scripts, enforcement options). Not for wording/format fixes.
 
-## End-of-task checklist
+## End-of-task checklist (standing authorization from the owner)
 
-1. Bump `skills/ssh-security-skill/VERSION` exactly once per repository-changing task (semver rules in `CONTRIBUTING.md`) and add a `CHANGELOG.md` entry.
-2. Run `python3 -m unittest discover -s tests` and `python3 tools/check_all.py`.
-3. If available: `claude plugin validate . --strict`.
-4. Commit locally. **Do not push, create a remote, or change repository visibility without the owner's explicit permission.**
+Every task that changes this repository must end with ALL of these, in order:
 
-Optional local sync for testing the working tree (developer-only):
+1. **Increase the version** in `skills/ssh-security-skill/VERSION` exactly once per update (semver rules in `CONTRIBUTING.md`) and add a `CHANGELOG.md` entry.
+2. Run `python3 -m unittest discover -s tests` and `python3 tools/check_all.py`; if available `claude plugin validate . --strict`.
+3. **Reinstall the skill on this computer** (both agents):
 
 ```bash
 rm -rf ~/.claude/skills/ssh-security-skill && cp -R ./skills/ssh-security-skill ~/.claude/skills/ssh-security-skill
 rm -rf ~/.codex/skills/ssh-security-skill && cp -R ./skills/ssh-security-skill ~/.codex/skills/ssh-security-skill
+find ~/.claude/skills/ssh-security-skill ~/.codex/skills/ssh-security-skill -name __pycache__ -prune -exec rm -rf {} +
 ```
+
+4. Commit, then **push** to `origin` (`git push`). This is a standing authorization for pushes of updates to this repository. It does **not** cover changing repository visibility or creating other remotes.
+
+The skill prints its version (from `VERSION`) at the start of every use, so the version bump is how you can tell the reinstall worked.
 
 Do not add `.claude-plugin/plugin.json`: `marketplace.json` is the single source of truth for components (a second manifest causes a "conflicting manifests" error in Claude Code).

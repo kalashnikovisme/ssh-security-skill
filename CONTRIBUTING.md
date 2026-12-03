@@ -45,7 +45,7 @@ Create `integrations/<name>.md`: which SSH client/library it really uses, how to
 2. Add a `CHANGELOG.md` entry.
 3. `python3 -m unittest discover -s tests && python3 tools/check_all.py`
 4. If the Claude CLI is available: `claude plugin validate . --strict`.
-5. Tag `vX.Y.Z` and publish a release (maintainers only). The integration workflow runs on release.
+5. Reinstall locally and push (see `AGENTS.md`). Tag `vX.Y.Z` and publish a release (maintainers only). The integration workflow runs on release.
 
 ## Pull request checklist
 

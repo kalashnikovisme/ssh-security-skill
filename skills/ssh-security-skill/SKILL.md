@@ -7,6 +7,8 @@ description: 'Audit, harden, upgrade and maintain SSH infrastructure (OpenSSH se
 
 Audit, plan, test, upgrade, verify and roll back SSH security changes, from "is my server's SSH safe?" to "move my production servers to post-quantum key exchange without breaking deploys".
 
+**On start, always tell the user the skill version first**: read the `VERSION` file in this skill's directory (use the Read tool) and begin your first reply with `SSH Security Skill vX.Y.Z`. If it cannot be read, say "version unknown". Then continue.
+
 Reply in the user's language. Repository documentation is English.
 
 ## 0. Non-negotiable rules (highest priority)

@@ -102,7 +102,8 @@ class StateTests(unittest.TestCase):
         self.assertIn("existing_method_connect", r["completed"])
         self.assertIn("kex_negotiated", r["outstanding_tests"])
         self.assertEqual(r["furthest_enterable_stage"], "plan")  # test needs an explicit approval first
-        self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), "0o600")
+        if os.name != "nt":  # Windows has no POSIX modes
+            self.assertEqual(oct(os.stat(self.path).st_mode & 0o777), "0o600")
 
     def test_state_holds_no_secrets_fields(self):
         full_ready(self.st)

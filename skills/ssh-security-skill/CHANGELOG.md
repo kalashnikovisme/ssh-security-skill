@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-03
+
+- The skill now announces its version (`SSH Security Skill vX.Y.Z`, read from `VERSION`) at the start of every use.
+- Repository workflow: every update bumps the version, reinstalls the skill locally and is pushed (AGENTS.md/CLAUDE.md).
+- CI fixes: Python 3.9 job on `ubuntu-24.04`; POSIX file-mode assertion skipped on Windows.
+
 ## 0.1.0 - 2026-12-03
 
 First release.
