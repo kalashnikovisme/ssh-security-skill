@@ -1,0 +1,14 @@
+import os
+import sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SKILL = os.path.join(ROOT, "skills", "ssh-security-skill")
+SCRIPTS = os.path.join(SKILL, "scripts")
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)
+
+# Synthetic canary secrets: they exist only in tests and must never appear in any output.
+CANARY_PRIVATE = "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0\n-----END OPENSSH PRIVATE KEY-----"
+CANARY_FPR = "SHA256:CANARYfingerprint0123456789abcdefghijklmnopq"
+CANARY_PUB = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICANARYCANARYCANARYCANARYCANARYCANARYCANARY0"
+CANARY_TOKEN = "ghp_CANARYtokenCANARYtokenCANARYtoken1234"

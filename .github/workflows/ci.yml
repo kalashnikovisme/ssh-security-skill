@@ -1,0 +1,65 @@
+name: CI
+
+# Fast checks run on every push and pull request. Mandatory safety checks are never skipped:
+# policy gate tests, secret/privacy checks and skill invariants run in every job.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repository checks (structure, links, markdown, secrets, reports)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/check_all.py
+
+  tests:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.9" }
+          - { os: ubuntu-latest, python: "3.13" }
+          - { os: macos-latest, python: "3.13" }
+          - { os: windows-latest, python: "3.13" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit, policy, eval and invariant tests
+        run: python3 -m unittest discover -s tests -v
+        shell: bash
+
+  claude-plugin:
+    name: Plugin manifest validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON manifests and frontmatter
+        run: |
+          python3 - <<'PY'
+          import json, re
+          m = json.load(open(".claude-plugin/marketplace.json"))
+          assert m["plugins"][0]["skills"] == ["./skills/ssh-security-skill"]
+          s = open("skills/ssh-security-skill/SKILL.md").read()
+          assert re.match(r"---\nname: ssh-security-skill\ndescription: '", s)
+          print("manifests ok")
+          PY

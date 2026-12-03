@@ -1,0 +1,18 @@
+{
+  "name": "ssh-security-skill-marketplace",
+  "description": "Marketplace for the ssh-security-skill Claude Code plugin: audit, harden, upgrade and roll back SSH infrastructure safely.",
+  "owner": {
+    "name": "kalashnikovisme"
+  },
+  "plugins": [
+    {
+      "name": "ssh-security-skill",
+      "source": "./",
+      "description": "Audit, plan, test, upgrade and roll back SSH security (incl. post-quantum readiness) without reading keys or secrets and without breaking Kamal, CI and backups.",
+      "strict": false,
+      "skills": [
+        "./skills/ssh-security-skill"
+      ]
+    }
+  ]
+}

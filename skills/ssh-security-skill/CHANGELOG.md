@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 - 2026-12-03
+
+First release.
+
+- `SKILL.md` with the non-negotiable rules inline: secret/key confidentiality, output safety, command transparency cards, scoped approvals, lockout prevention, honesty, untrusted-content (prompt injection) handling.
+- Seven modes (Audit, Plan, Test, Upgrade, Verify, Rollback, Review) inferred from natural-language requests; gates enforced by `state_store.py`.
+- References: security and privacy policy, audit checklist, cryptography, post-quantum readiness, compatibility, migration, testing (parallel sshd), rollback, user-only key operations, official sources.
+- Integrations: Kamal, Net::SSH, SSHKit, Capistrano, GitHub Actions, Ansible, backups. Platforms: Ubuntu, Debian, Arch, Fedora, RHEL family, other.
+- Templates for report, compatibility matrix, migration, test and rollback plans.
+- Python 3 (stdlib only) helpers: `safety_gate`, `output_filter`, `probe`, `negotiated`, `compat`, `advisory`, `state_store`, `rollback_guard`, `report_lint`, `netssh_capabilities`, optional Claude Code hook `claude_hook`.
+- 50+ unit/policy tests, 28 behavioural evals with a deterministic grader, integration tests against a real local `sshd` with synthetic keys, GitHub Actions CI.

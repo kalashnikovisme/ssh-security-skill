@@ -1,0 +1,13 @@
+# Never commit state, reports about real servers, or key material
+.ssh-security/
+reports/
+*.report.md
+*.pem
+*.key
+id_*
+*.ppk
+.env
+.env.*
+__pycache__/
+*.pyc
+.claude/settings.local.json

@@ -1,0 +1,4 @@
+interface:
+  display_name: "SSH Security Skill"
+  short_description: "Audit and harden SSH safely, without reading your keys"
+  default_prompt: "Use $ssh-security-skill to audit my SSH setup read-only and plan safe improvements."

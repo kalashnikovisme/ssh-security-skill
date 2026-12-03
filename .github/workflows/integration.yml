@@ -1,0 +1,40 @@
+name: Integration (real sshd, synthetic keys)
+
+# Heavier tests: run manually, on releases, and when integration-relevant files change.
+# They start a throwaway sshd on 127.0.0.1 with keys generated during the test. No real servers or keys.
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - "skills/ssh-security-skill/scripts/negotiated.py"
+      - "skills/ssh-security-skill/scripts/output_filter.py"
+      - "skills/ssh-security-skill/scripts/rollback_guard.py"
+      - "skills/ssh-security-skill/scripts/safety_gate.py"
+      - "tests/integration/**"
+      - ".github/workflows/integration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sshd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install OpenSSH server (runner-local, for tests only)
+        run: sudo apt-get update && sudo apt-get install -y openssh-server && sudo mkdir -p /run/sshd
+      - name: Show OpenSSH versions
+        run: ssh -V && /usr/sbin/sshd -V 2>&1 | head -1 || true
+      - name: Integration tests
+        run: python3 -m unittest discover -s tests/integration -v
+      - name: Rollback and compatibility scenarios
+        run: |
+          python3 -m unittest discover -s tests -p "test_report_and_rollback.py" -v
+          python3 -m unittest discover -s tests -p "test_state_and_policy.py" -v

@@ -1,0 +1,55 @@
+# What is enforced in code vs. what is an instruction
+
+Honest summary: **a Markdown skill cannot technically guarantee that an AI agent never reads a secret.** The skill gives the agent rules and tools; real guarantees come from the environment (permissions, sandbox, hooks). Use both.
+
+## Layer 1: instructions to the AI (best effort)
+
+All rules in `SKILL.md` section 0: never read keys/secrets, show command cards, require scoped approvals, preserve access, untrusted-content handling, honest statuses. They are tested only by behavioural evals (`tests/evals`), which check that a *recorded* agent transcript follows the rules; they do not prove a live model will.
+
+## Layer 2: enforced in code by the helper scripts (when the agent uses them)
+
+| Rule | Enforced by | Test |
+|---|---|---|
+| Classify commands: forbidden / needs approval / read-only | `safety_gate.py` | `test_safety_gate.py` |
+| Allowlist-filter config output; fail closed on secret-like content | `output_filter.py` | `test_output_and_negotiation.py` |
+| Report only negotiated algorithm names, never fingerprints/IPs/key names | `negotiated.py` | same + `integration/test_local_sshd.py` |
+| Approvals scoped to server + stage + exact command; plan change voids them; upgrade blocked without tests, fallback access, rollback, approval; legacy not disabled before new is verified; resume | `state_store.py` | `test_state_and_policy.py` |
+| Validate before apply, backup, auto-rollback, dry-run default | `rollback_guard.py` | `test_report_and_rollback.py` |
+| Reports free of keys/fingerprints/tokens/real IPs/hostnames | `report_lint.py` | same |
+| Backport-aware vulnerability verdict | `advisory.py` | `test_state_and_policy.py` |
+| Scripts have no network, telemetry, eval/exec or `shell=True` | static checks | `test_skill_invariants.py` |
+
+These protect you only if the agent actually routes commands through them.
+
+## Layer 3: enforcement by the environment (recommended)
+
+The skill **does not** modify your settings. You can enable these yourself:
+
+1. **Claude Code PreToolUse hook** (code-level block, independent of the model's obedience). Add to your own `.claude/settings.json` (user or project), adjusting the path to where the skill is installed:
+
+   ```json
+   {
+     "hooks": {
+       "PreToolUse": [
+         {
+           "matcher": "Bash|Read|Edit|Write|Grep|Glob",
+           "hooks": [{ "type": "command", "command": "python3 ~/.claude/skills/ssh-security-skill/scripts/claude_hook.py" }]
+         }
+       ]
+     }
+   }
+   ```
+
+   Behaviour: forbidden commands and secret-bearing paths are **denied**; state-changing or unknown commands trigger an **ask**; read-only commands continue through the normal flow. It fails closed on bad input. Read `claude_hook.py` first; it is ~50 lines. Verify with the claude documentation that the hook schema matches your Claude Code version.
+2. **Permission rules**: deny `Read(~/.ssh/**)`, `Read(**/.env*)`, `Read(**/*.pem)`, and Bash patterns like `Bash(ssh-add:*)`, `Bash(cat ~/.ssh/*)` in Claude Code permission settings; keep prompts for everything that changes state. Do not disable permission prompts.
+3. **Sandbox / isolation**: run the agent in a container or dedicated OS user without access to `~/.ssh`; give it a purpose-made SSH config and agent socket restricted to the target (or have the *user* run connection commands). Use a non-root account where possible and `sudo` rules limited to read-only commands (`sshd -T`, `sshd -t`).
+4. **Least privilege on servers**: audit with a read-only account; use root only for the few commands that need it.
+5. **Network**: restrict the agent machine's egress; the skill needs none except to read official documentation.
+
+## Known limitations
+
+- `safety_gate.py` is a pattern matcher. A determined obfuscated command can evade patterns (it errs on the side of "needs approval" for anything not on the read-only allowlist, but it is **not a sandbox**).
+- Output filtering protects only output passed through it; it cannot protect against the agent running an unfiltered command directly.
+- The state file is advisory unless the agent is required to consult it (the hook does not read it).
+- Instructions can be overridden by a sufficiently adversarial prompt; prompt-injection resistance is mitigated, not eliminated.
+- Windows/macOS: scripts run (Python 3 stdlib) but POSIX-specific checks report as unavailable.
