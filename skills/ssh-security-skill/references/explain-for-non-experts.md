@@ -28,6 +28,10 @@ Define each term on first use; keep the term in parentheses so the user can sear
 - **Experimental / draft / standardized**: experimental = labs only; draft = shipped but the paper standard is unfinished; standardized = formally published and widely trusted.
 - **Port change**: moving SSH to another port only reduces log noise; it is not encryption and not a security control.
 
+## Standard explanation of the soft migration (use when the installed OpenSSH is too old)
+
+"Your server's SSH program is too old to offer the strongest protection. The safest way to upgrade is gradual: I put a new, updated SSH door in the same building, on a different door number (port), while the old door stays open so you cannot be locked out. I test the new door. Then we list everyone and every service that uses the old door: you, other servers, GitHub or GitLab deployments, backups and so on. We switch them over one by one and you confirm each works. Only when everything has moved do we retire the old door."
+
 ## Pace and tone
 
 Guide step by step. Start by doing the safe next step yourself; tell the user what you are about to do and why in one or two sentences; show the result in plain words with a verdict (fine / needs attention / unknown). Ask a question only when you are blocked and cannot find the answer safely, one question at a time, with a suggested default. Never ask the user to choose between technical options you have not first explained.

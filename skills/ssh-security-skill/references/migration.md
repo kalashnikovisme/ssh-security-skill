@@ -6,13 +6,14 @@ Gradual, reversible, one server at a time. Never one-shot replacement of a worki
 
 | Option | Idea | Pros | Cons |
 |---|---|---|---|
+| **Soft migration (always listed first, recommended when the installed version lacks what the policy needs)** | Newer OpenSSH next to the old one on a free port; move connectors one by one; replace the old one last (`soft-migration.md`) | Old access stays as fallback; real-environment proof; connector-by-connector | More steps; temporary extra service |
 | A. Upgrade in place via distro | Install the distro's updated `openssh-server` | Signed, supported, backports | May lag upstream; changes the main service, so test first on staging/parallel |
 | B. New package source | Vendor-signed newer package (official backports/repo) | Newer algorithms | Supply-chain and support questions; verify signatures |
 | C. Parallel sshd (separate port/config/keys) | Run a second, newer sshd alongside, restricted | Zero risk to existing access; real-environment test | Extra service to manage and secure; remove after migration |
 | D. Config-only hardening | Change algorithms/policy with the current version | No new software | Cannot add what the version lacks |
 | E. Compensating architecture | Bastion/VPN/IP allowlist for legacy consumers | Protects what cannot be upgraded | Operational overhead |
 
-Prefer stable, supported solutions with a clear update channel. "Newest at all costs" is not a goal.
+"Do nothing" is not an option in this list (SKILL.md 0.6a). Prefer stable, supported solutions with a clear update channel. "Newest at all costs" is not a goal.
 
 ## Package provenance (when installing or building)
 

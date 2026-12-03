@@ -76,7 +76,7 @@ Since 2026-12-03 the owner does **not** count Ed25519, RSA, ECDSA or any classic
 - Never write "it is protected by classical X25519/Ed25519", "no need to improve" or "leave as is, it is safe" because of a classical algorithm. A hybrid key exchange is judged by its **post-quantum half only**: the classical half adds no quantum protection. Prefer a NIST-standardized post-quantum primitive (ML-KEM) over a non-NIST one (sntrup761) when the software supports it.
 - Classical-only key exchange = **High** finding. Classical key exchange left on next to a PQ one = fallback WARNING. Classical-only host/user authentication = **High** finding, reported as "not acceptable long-term under the owner's policy", while staying truthful: *not broken today*, an attacker would need a quantum computer at connection time, and key exchange (recorded traffic) is the more urgent half.
 - A finding with no production-ready fix yet (post-quantum SSH signatures) is still a finding: say so, list the realistic options (experimental composite on a parallel service only, compensating controls such as hardware keys, short-lived certificates, network allowlists/VPN/bastion that limit exposure, planned re-check dates) and never present "keep it" as the safe end state.
-- Old distro versions that cannot offer ML-KEM are a **migration to plan** (options with trade-offs: newer OS release, vendor-signed newer OpenSSH on a parallel service, a PQ-capable bastion in front), not a reason to close the topic. Explain the options plainly (`references/explain-for-non-experts.md`) and lead the user through them.
+- **Never offer "stay on the current/vulnerable setup" as an option**, not even labelled "temporary" or "re-check later". The options you present are always migration paths. When the installed OpenSSH cannot offer what the policy needs (for example no ML-KEM), the **first and recommended option is always the soft migration** in `references/soft-migration.md`: deploy a newer OpenSSH next to the old one on a free port, test it, prepare this computer's client config, ask who and what connects (people, other servers, GitHub/GitLab deploys, CI, Kamal, backups, ...), update those connectors (inspecting them with safe, non-secret commands such as `gh`, or instructing the user), and replace the old OpenSSH only after the user confirms every connector connected with the new crypto. Other options (OS upgrade, PQ-capable bastion) follow it, each explained plainly (`references/explain-for-non-experts.md`). A transitional state during the migration is described as transitional, with next step and date.
 - `python3 scripts/compat.py policy --kex ... --hostkeys ... --userkeys ...` applies this policy mechanically.
 
 ### 0.7 Untrusted content
@@ -132,6 +132,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Algorithm assessment | `references/cryptography.md` |
 | Post-quantum questions | `references/post-quantum.md` |
 | Dependency matrix | `references/compatibility.md`, `integrations/<tool>.md` |
+| Soft migration runbook (default path to a newer OpenSSH) | `references/soft-migration.md`, `integrations/connectors.md` |
 | Migration strategy | `references/migration.md` |
 | Test design incl. parallel sshd | `references/testing.md` |
 | Rollback / lockout recovery | `references/rollback.md` |
@@ -142,7 +143,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Deliverables | `templates/audit-report.md`, `templates/compatibility-matrix.md`, `templates/migration-plan.md`, `templates/test-plan.md`, `templates/rollback-plan.md` |
 | Worked examples | `examples/*.md` |
 
-Integrations: `kamal`, `net-ssh`, `sshkit`, `capistrano`, `github-actions`, `ansible`, `backups`. Platforms: `ubuntu`, `debian`, `arch-linux`, `fedora`, `rhel`, `other-platforms`. If the stack is unlisted, treat it as unknown: test it, never assume.
+Integrations: `connectors` (full catalog of who/what connects), `kamal`, `net-ssh`, `sshkit`, `capistrano`, `github-actions`, `ansible`, `backups`. Platforms: `ubuntu`, `debian`, `arch-linux`, `fedora`, `rhel`, `other-platforms`. If the stack is unlisted, treat it as unknown: test it, never assume.
 
 ## 5. Helper scripts (optional, Python 3 standard library only)
 
@@ -157,7 +158,8 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 | `compat.py` | supported vs. negotiated, fallback and PQ analysis, algorithm maturity |
 | `netssh_capabilities.py` | what the installed Ruby Net::SSH really supports |
 | `advisory.py` | patched/vulnerable/unknown honouring distro backports |
-| `state_store.py` | approvals, gates, resume |
+| `state_store.py` | approvals, gates, resume; blocks replacing the old OpenSSH until every `connector:*` is PASS |
+| `connections_summary.py` | anonymous per-method counts from sshd logs (never names, IPs, fingerprints) |
 | `rollback_guard.py` | validate, back up, apply, auto-rollback (dry run by default) |
 | `report_lint.py` | detect secrets/identifying data in reports |
 

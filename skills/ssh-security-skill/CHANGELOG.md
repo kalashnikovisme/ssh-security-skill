@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 - 2026-12-03
+
+- **Soft migration** is now the first, recommended option whenever the installed OpenSSH cannot meet the policy; "stay on the current/vulnerable setup" is never offered (SKILL.md 0.6a, `references/soft-migration.md`).
+- Runbook: parallel newer sshd on a free port, availability tests, generated client config for this computer (outside `~/.ssh`), guided inventory of users and services, per-connector update using safe commands (`gh`, etc.) or instructions, user confirmation of every connector, only then replacement of the old OpenSSH.
+- New `integrations/connectors.md` (GitHub, GitLab, Kamal, Capistrano, Ansible, Terraform, Jenkins, other servers, backups, monitoring, tunnels, IDEs, webhooks, AI agents, people).
+- `state_store.py`: replacing the old OpenSSH is blocked until the user confirmed the connector inventory and every `connector:*` check is PASS.
+- `connections_summary.py` + gate rules: sshd logs and login history may only be read through an anonymizing summary.
+
 ## 0.3.0 - 2026-12-03
 
 - New default owner policy **quantum-strict** (`SKILL.md` 0.6a): Ed25519, RSA, ECDSA and classical key exchange are not counted as protection against a quantum adversary; hybrids are judged by their post-quantum half only; "leave as is, it is safe" is never an end state. Reports stay truthful ("not broken today").

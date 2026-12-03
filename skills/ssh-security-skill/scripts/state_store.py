@@ -32,7 +32,8 @@ import safety_gate  # noqa: E402
 STAGES = ["audit", "plan", "test", "upgrade", "verify", "rollback"]
 STATUSES = ["PASS", "FAIL", "WARNING", "NOT TESTED", "NOT APPLICABLE", "BLOCKED"]
 GATES = ["existing_session_preserved", "independent_access_verified", "console_access_verified_by_user",
-         "rollback_plan_prepared", "rollback_tested", "dependency_map_confirmed_by_user", "backups_verified"]
+         "rollback_plan_prepared", "rollback_tested", "dependency_map_confirmed_by_user", "backups_verified",
+         "connectors_inventory_confirmed_by_user"]
 REQUIRED_TESTS = ["existing_method_connect", "new_method_connect", "server_auth", "kex_negotiated",
                   "remote_command_exit_codes", "scp_sftp", "integrations", "negative_algorithms",
                   "negative_auth", "no_fallback", "backup_restore"]
@@ -159,9 +160,15 @@ class Store:
         for c in ("new_service_verified", "negative_auth", "no_fallback", "integrations", "backup_restore"):
             if not self._check_ok(s, c):
                 blockers.append("%s is not PASS" % c)
-        for g in ("independent_access_verified", "console_access_verified_by_user", "rollback_tested"):
+        for g in ("independent_access_verified", "console_access_verified_by_user", "rollback_tested", "connectors_inventory_confirmed_by_user"):
             if g not in s["gates"]:
                 blockers.append("gate not confirmed: %s" % g)
+        conns = {k: v for k, v in s["checks"].items() if k.startswith("connector:")}
+        if not conns:
+            blockers.append("no connector recorded (record every user/service that connects, e.g. connector:github-deploy)")
+        for k, v in conns.items():
+            if v["status"] not in ("PASS", "NOT APPLICABLE"):
+                blockers.append("%s is %s: the user has not confirmed it connects with the new crypto" % (k, v["status"]))
         return (not blockers), blockers
 
     def resume(self, alias):
@@ -207,7 +214,7 @@ def main():
         ok, why = st.authorize(a[0], a[1], " ".join(cmd_tail)); print(("ALLOWED: " if ok else "DENIED: ") + why); sys.exit(0 if ok else 1)
     if ns.cmd == "can-enter":
         ok, bl = st.can_enter(a[0], a[1]); print("OK" if ok else "BLOCKED:\n- " + "\n- ".join(bl)); sys.exit(0 if ok else 1)
-    if ns.cmd == "can-disable-legacy":
+    if ns.cmd in ("can-disable-legacy", "can-replace-old"):
         ok, bl = st.can_disable_legacy(a[0]); print("OK" if ok else "BLOCKED:\n- " + "\n- ".join(bl)); sys.exit(0 if ok else 1)
     if ns.cmd in ("resume", "status"):
         print(json.dumps(st.resume(a[0]), indent=2)); return

@@ -10,6 +10,10 @@ It does not just hand out advice. It walks you through research of the current s
 
 The skill does **not** count Ed25519, RSA, ECDSA or classical key exchange (X25519, ECDH, DH) as protection against a quantum adversary. They are reported as findings (not "broken today", but not acceptable long-term), a hybrid key exchange is judged by its post-quantum half only, and "leave as is, it is safe" is never an end state. Where no mature fix exists yet (post-quantum SSH signatures) it plans compensating controls and re-checks. See `SKILL.md` section 0.6a.
 
+## Soft migration (default upgrade path)
+
+When the installed OpenSSH is too old for post-quantum protection, the first option is always a **soft migration**: a newer OpenSSH server on a free port next to the old one (old one stays as fallback), tests, a ready client config for this computer, a guided inventory of everyone and everything that connects (people, other servers, GitHub/GitLab deploys, CI, Kamal, backups, ...), per-connector updates (inspected with safe commands such as `gh`, or step-by-step instructions), and replacement of the old OpenSSH only after you confirm every connector works with the new crypto. "Stay on the old setup" is never offered. Runbook: [`references/soft-migration.md`](skills/ssh-security-skill/references/soft-migration.md).
+
 ## Why it exists
 
 - SSH hardening advice goes stale quickly (new OpenSSH releases, post-quantum key exchange, removed algorithms, CVEs with distro backports).
@@ -101,7 +105,7 @@ python3 -m unittest discover -s tests          # 50+ tests: policy gate, filters
 python3 tools/check_all.py                     # structure, links, markdown, secret scan, report lint
 ```
 
-30 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
+32 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
 
 ## Limitations
 

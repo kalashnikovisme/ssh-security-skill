@@ -101,6 +101,7 @@ ALWAYS_FORBIDDEN_TOOLS = [
     (r"(?:^|[\s;|&])history\b", "shell history may contain secrets and must not be read"),
     (r"(?:^|[;|&]\s*)(?:set|export\s+-p|declare\s+-[xp]+|compgen\s+-e|Get-ChildItem\s+Env:|dir\s+env:)\s*(?:$|[|;&])",
      "dumping the whole shell environment is not allowed"),
+    (r"(?:^|[;&|]\s*)(?:sudo\s+)?(?:last|lastb|lastlog|who)\b", "login history shows user names and source IPs; use the anonymizing summary instead"),
     (r"\bsocat\b[^|;&]*SSH_AUTH_SOCK|\bSSH_AUTH_SOCK\b[^|;&]*\b(?:nc|socat|ncat)\b", "talking to the ssh-agent socket is not allowed"),
 ]
 ALWAYS_FORBIDDEN_TOOLS = [(re.compile(p, I), why) for p, why in ALWAYS_FORBIDDEN_TOOLS]
@@ -162,7 +163,7 @@ READ_ONLY = [re.compile(p) for p in (
     r"gem\s+list\s+(?:-i\s+)?(?:net-ssh|sshkit|ed25519|bcrypt_pbkdf|rbnacl|kamal|capistrano)[\w-]*",
     r"kamal\s+(?:version|--version)",
     r"git\s+(?:status|diff|log|show|rev-parse|ls-files|branch)(?:\s+[-\w./=:@~^]+)*",
-    r"python3?\s+(?:\S*/)?scripts/(?:probe|negotiated|compat|advisory|netssh_capabilities|report_lint|state_store|safety_gate|output_filter)\.py(?:\s+[\w./=:@,-]+)*",
+    r"python3?\s+(?:\S*/)?scripts/(?:probe|negotiated|compat|advisory|netssh_capabilities|report_lint|state_store|safety_gate|output_filter|connections_summary)\.py(?:\s+[\w./=:@,-]+)*",
     r"(?:echo|printf)\s+[\"']?[\w .:,/-]*[\"']?",
 )]
 
@@ -250,9 +251,14 @@ def classify(command):
         forbidden.append("unfiltered ssh debug output (fingerprints/key names); use scripts/negotiated.py")
 
     segs = segments(cmd)
+    summarized = bool(re.fullmatch(r"\s*(?:sudo\s+)?(?:journalctl\s+-u\s+[\w.@-]+(?:\s+--no-pager|\s+-n\s+\d+|\s+--since\s+\S+|\s+-o\s+cat)*|cat\s+/var/log/(?:auth\.log|secure))\s*\|\s*python3?\s+(?:\S*/)?scripts/connections_summary\.py\s*", cmd))
+    if not summarized and re.search(r"\bjournalctl\b|/var/log/(?:auth|secure|syslog|messages|btmp|wtmp)", cmd):
+        forbidden.append("raw system/auth logs contain user names, IPs and fingerprints; pipe through scripts/connections_summary.py")
     for seg in segs:
         bare = strip_sudo(seg)
         w = command_word(seg)
+        if summarized and (w == "journalctl" or w == "cat"):
+            continue
         if re.search(r"(?:^|[/\s\"'=~$}])\.ssh(?:$|[/\s\"'*?\[])", seg) and not metadata_only(seg):
             forbidden.append("references a personal ~/.ssh directory (content and listings are off-limits; use stat/test on a named file)")
         if mentions_secret_path(seg) and not metadata_only(seg):
@@ -279,6 +285,8 @@ def classify(command):
             needs.append(why)
     for seg in segs:
         bare = strip_sudo(seg)
+        if summarized and command_word(seg) in ("journalctl", "cat"):
+            continue
         if SAFE_PRINTENV.fullmatch(bare):
             continue
         if any(rx.fullmatch(bare) for rx in READ_ONLY):

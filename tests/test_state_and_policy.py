@@ -91,6 +91,15 @@ class StateTests(unittest.TestCase):
         full_ready(self.st)
         self.assertFalse(self.st.can_disable_legacy("server-a")[0])
         self.st.record("server-a", "new_service_verified", "PASS")
+        ok, bl = self.st.can_disable_legacy("server-a")
+        self.assertFalse(ok)                                   # no connector recorded yet
+        self.assertTrue(any("no connector" in b for b in bl))
+        self.st.record("server-a", "connector:github-deploy", "NOT TESTED")
+        self.assertFalse(self.st.can_disable_legacy("server-a")[0])
+        self.st.record("server-a", "connector:github-deploy", "PASS")
+        self.st.record("server-a", "connector:kamal", "FAIL")
+        self.assertFalse(self.st.can_disable_legacy("server-a")[0])
+        self.st.record("server-a", "connector:kamal", "PASS")
         self.assertTrue(self.st.can_disable_legacy("server-a")[0])
 
     def test_resume_after_interruption(self):

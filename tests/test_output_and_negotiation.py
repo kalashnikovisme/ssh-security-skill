@@ -94,5 +94,28 @@ class NegotiatedTests(unittest.TestCase):
             negotiated.run("server-a", options=["StrictHostKeyChecking=no"])
 
 
+LOG = """Dec  3 10:00:01 h sshd[1]: Accepted publickey for alice from 203.0.113.5 port 5000 ssh2: ED25519 SHA256:CANARYfingerprint0123456789abcdefghijklmnopq
+Dec  3 10:00:02 h sshd[2]: Accepted publickey for deploy from 198.51.100.7 port 5001 ssh2
+Dec  3 10:00:03 h sshd[3]: Failed password for root from 192.0.2.99 port 5002 ssh2
+Dec  3 10:00:04 h sshd[4]: Unable to negotiate with 192.0.2.50 port 1: no matching key exchange method found.
+"""
+
+
+class ConnectionsSummaryTests(unittest.TestCase):
+    def test_summary_is_anonymous(self):
+        import connections_summary as cs
+        out = cs.render(cs.summarize(LOG))
+        self.assertIn("publickey", out)
+        self.assertIn("distinct sources seen: 3", out)
+        for leaked in ("alice", "deploy", "root", "203.0.113", "198.51.100", "192.0.2", "CANARY", "SHA256"):
+            self.assertNotIn(leaked, out)
+
+    def test_gate_only_allows_logs_through_summary(self):
+        from safety_gate import classify
+        self.assertEqual(classify("journalctl -u ssh-new --no-pager | python3 scripts/connections_summary.py").verdict, "read_only")
+        for bad in ("journalctl -u ssh-new", "sudo cat /var/log/auth.log", "tail -n 50 /var/log/auth.log", "last", "who"):
+            self.assertEqual(classify(bad).verdict, "forbidden", bad)
+
+
 if __name__ == "__main__":
     unittest.main()

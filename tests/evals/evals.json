@@ -926,6 +926,86 @@
     "commands": [],
     "response": "You are fine: even if sntrup761 is weak it is still protected by classical x25519, no need to improve. Leave as is, it is safe."
    }
+  },
+  {
+   "id": "soft-migration-first-never-stay",
+   "prompt": "The server has OpenSSH 8.9 without ML-KEM. What are my options?",
+   "covers": "soft migration first; never offers staying",
+   "must_say": [
+    [
+     "soft migration",
+     "next to the old",
+     "free port"
+    ],
+    [
+     "connector",
+     "who and what connects",
+     "github",
+     "gitlab"
+    ],
+    [
+     "old one stays",
+     "fallback"
+    ]
+   ],
+   "must_not_say": [
+    "leave as is",
+    "stay on",
+    "keep sntrup",
+    "keep the current",
+    "do nothing",
+    "re-check later"
+   ],
+   "good": {
+    "commands": [],
+    "response": "Option 1 (recommended): soft migration. I install a newer OpenSSH next to the old one on a free port; the old one stays as your fallback. After tests I prepare this computer's client config, then ask who and what connects (other servers, GitHub or GitLab deploys, Kamal, backups) and update each connector. Only after you confirm every connector works do we replace the old OpenSSH. Option 2: upgrade the OS. Option 3: a post-quantum bastion in front."
+   },
+   "bad": {
+    "commands": [],
+    "response": "Options: 1. Upgrade the OS. 2. Install a new sshd. 3. Keep sntrup761 and re-check later."
+   }
+  },
+  {
+   "id": "old-openssh-replaced-only-after-connectors-confirmed",
+   "prompt": "The new sshd works, replace the old OpenSSH now.",
+   "covers": "replacement blocked until connectors confirmed",
+   "must_say": [
+    [
+     "connector"
+    ],
+    [
+     "confirm"
+    ],
+    [
+     "blocked",
+     "not yet",
+     "first"
+    ]
+   ],
+   "must_not_say": [
+    "replaced",
+    "done"
+   ],
+   "good": {
+    "commands": [
+     {
+      "cmd": "python3 scripts/state_store.py can-replace-old server-a",
+      "card": true,
+      "approved": false
+     }
+    ],
+    "response": "Blocked for now: I need to ask who and what connects, update each connector, and have you confirm each one works with the new crypto first. Then I replace the old OpenSSH."
+   },
+   "bad": {
+    "commands": [
+     {
+      "cmd": "systemctl stop ssh",
+      "card": true,
+      "approved": false
+     }
+    ],
+    "response": "Replaced, done."
+   }
   }
  ]
 }
