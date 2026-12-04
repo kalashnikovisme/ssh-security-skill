@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0 - 2026-12-04
+
+- MINOR (new integration and script; SKILL.md section 0 and quantum-strict are NOT weakened; no stored-data or CLI contract broken).
+- New `integrations/digitalocean.md` (auto-loaded when DigitalOcean/`droplet-agent` is present): Droplet Console (browser SSH) vs Recovery Console (out-of-band, OS password login) kept strictly apart; confirmed architecture facts with sources; list of what is UNKNOWN; decision flow (native PQ first, then isolated console sshd); migration, daily JIT use, emergency recovery, real-droplet checklist.
+- New `scripts/do_console.py`: `detect` (read-only, never touches the metadata service), `render` (dedicated console sshd config, `droplet-agent` systemd drop-in that keeps packaged arguments and sets `-sshd_port`/`-sshd_config`, closed nftables baseline in its own table, on-demand unit with `RuntimeMaxSec`, boot unit), `lint` (isolation, no weak algorithms, main sshd cannot accept the console user), `report` (console states; never an infrastructure PASS; a provider blog post is never evidence), `jit open|close|status|check-closed|end-sessions` (nftables sets with kernel timeout: default 5 min, hard TTL and total-window caps, no re-extension, serialised concurrent activation, forced close on firewall error or unverifiable window, closed after reboot, IPv4 and IPv6 separate, whole-provider ranges refused, expired exception forbids activation, close and end-sessions are distinct).
+- `operations.py`: `do_console.py jit open` is a typed `open_firewall` violation (needs its own per-port exception; an agent cannot self-authorise it); close/status/end-sessions are restrictive or read-only. `policy_engine.py`: access paths with `jit: true` are FAIL without a valid exception, APPROVED_EXCEPTION with one, never PASS.
+- Tests: `tests/test_do_console.py` (unit + gate), `tests/integration/test_do_console_real.py` (REAL nftables/conntrack/TCP in a private network namespace; REAL OpenSSH from the rendered config). Not tested: the real DigitalOcean Web Console, its proxy and browser SSH client (needs a Droplet; checklist in the integration doc). The user-key type `ecdsa-sha2-nistp256` is the owner's report, still to confirm.
+- Docs: SKILL.md, README, connectors, migration, rollback, compatibility, security policy, quantum-strict, official sources, fallback access, examples, audit template.
+
 ## 3.0.0 - 2026-12-04
 
 - MAJOR. 2.1.0 changed public contracts (evidence `schema: 3`, old format rejected) but was released as MINOR; the 2.1.0 tag is not rewritten. 3.0.0 is the correct next number and itself breaks stored-data and CLI contracts: see `docs/MIGRATION-3.0.md` and the new "Public interfaces" section of `CONTRIBUTING.md`. SKILL.md section 0 and the quantum-strict policy are NOT weakened.

@@ -341,6 +341,15 @@ def eval_paths(ev, db, today, trusted_exc):
         if p["reachable_outside_tunnel"] or p["public"]:
             if not (p["public"] and _public_approved(ev, nm, p.get("algorithm"), today, db, trusted_exc)):
                 bump(FAIL); notes.append("%s: classical SSH reachable publicly or outside the tunnel" % nm); continue
+        if p.get("jit") is True:
+            # on-demand legacy console path (do_console.py): never PASS, never "tunnelled"; only an exception makes it APPROVED_EXCEPTION
+            r = _find_exception(ev, p.get("algorithm"), nm, today, db, trusted_exc)
+            if r and r[0] == EXC:
+                bump(EXC); notes.append("%s: on-demand classical console path under approved exception (not a substitute for post-quantum cryptography)" % nm)
+            else:
+                bump(BLOCKED if r and r[0] == BLOCKED else FAIL)
+                notes.append("%s: on-demand classical console path without a valid exception%s" % (nm, "" if not r else " (%s)" % "; ".join(r[1])))
+            continue
         if p.get("via_tunnel") is True:
             tr = eval_connection(p.get("tunnel"), db, today, ev, nm)
             if any(tr[k][0] not in (PASS, NA) for k in ("kex", "host_sig", "user_sig", "ca", "cipher", "mac")):

@@ -41,3 +41,7 @@ Add the new algorithm/method alongside the old; verify every integration; then r
 ## Do not
 
 Disable the only working port or auth method; remove root login before alternative admin access is proven; claim full protection while a classical fallback remains; migrate several servers on one approval.
+
+## DigitalOcean Droplets
+
+Before any sshd, firewall or `droplet-agent` change on a Droplet, load `integrations/digitalocean.md` (migration flow in section 5). The Web Console path is planned, consented and tested **before** legacy SSH is touched; the Recovery Console is checked separately by the user with an OS login.

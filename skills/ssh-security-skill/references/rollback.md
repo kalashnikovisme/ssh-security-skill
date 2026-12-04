@@ -29,3 +29,7 @@ Validate against the right file: `sshd -t -f` checks `Include`d snippets too. Re
 ## Rollback must be tested
 
 Test restore in the test environment first (this repo's tests do this with `rollback_guard.py` against throwaway files).
+
+## DigitalOcean Console changes
+
+Rollback of the console scenario (delete the `droplet-agent.service.d` drop-in and restart the agent; stop the console sshd; delete the `inet do_console` table only; restore sshd configs with `rollback_guard.py`) and the Recovery Console emergency steps are in `integrations/digitalocean.md` sections 5 and 7. The user can do them without Claude Code or Codex.

@@ -147,6 +147,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Post-quantum questions | `references/post-quantum.md` |
 | quantum-strict policy, exceptions, isolation, tunnels, matrix, examples | `references/quantum-strict.md` |
 | Dependency matrix | `references/compatibility.md`, `integrations/<tool>.md` |
+| **DigitalOcean / `droplet-agent` detected, or Droplet/Web Console mentioned (load automatically, before planning any sshd/firewall/agent change)** | `integrations/digitalocean.md` |
 | Soft migration runbook (default path to a newer OpenSSH) | `references/soft-migration.md`, `integrations/connectors.md` |
 | Migration strategy | `references/migration.md` |
 | Test design incl. parallel sshd | `references/testing.md` |
@@ -159,7 +160,7 @@ Read only what the current step needs; use the Read tool with the path under thi
 | Deliverables | `templates/audit-report.md`, `templates/compatibility-matrix.md`, `templates/migration-plan.md`, `templates/test-plan.md`, `templates/rollback-plan.md` |
 | Worked examples | `examples/*.md` |
 
-Integrations: `connectors` (full catalog of who/what connects), `kamal`, `net-ssh`, `sshkit`, `capistrano`, `github-actions`, `ansible`, `backups`. Platforms: `ubuntu`, `debian`, `arch-linux`, `fedora`, `rhel`, `other-platforms`. If the stack is unlisted, treat it as unknown: test it, never assume.
+Integrations: `digitalocean` (Droplet Console vs Recovery Console, console sshd, JIT firewall), `connectors` (full catalog of who/what connects), `kamal`, `net-ssh`, `sshkit`, `capistrano`, `github-actions`, `ansible`, `backups`. Platforms: `ubuntu`, `debian`, `arch-linux`, `fedora`, `rhel`, `other-platforms`. If the stack is unlisted, treat it as unknown: test it, never assume.
 
 ## 5. Helper scripts (optional, Python 3 standard library only)
 
@@ -177,6 +178,7 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 | `workflow_gate.py` | one gate before any state-changing operation: approval + current plan + rollback + independent access + policy + exceptions; classes audit / transitional / operate / vulnerable |
 | `operations.py` | typed-operation and effect analysis: what a command or candidate sshd config would create (classical algorithms, listeners, weaker auth, forwarding); unknown effects are never "transitional" |
 | `exceptions.py` | per-violation exception coverage (instance, service, plan record, algorithm+purpose, port, live exposure, compensating measures) |
+| `do_console.py` | DigitalOcean Droplet Console: `detect` (read-only), `render` (console sshd config, droplet-agent drop-in, closed nftables baseline, units, into a directory), `lint`, `report` (console states; never an infrastructure PASS), `jit open/close/status/check-closed/end-sessions` (nftables sets with kernel timeout; `open` needs a per-port exception) |
 | `inventory.py` | finds every real SSH listener by banner (not by name/port/config); judges each separately |
 | `sources.py` | per-claim source status for SSH-implementation PQ support (`data/implementations.json`); UNKNOWN is never "no" |
 | `enforcement_status.py` | prints the real enforcement level: ADVISORY / HOOK_ENFORCED / ISOLATED_ENFORCEMENT; copy it into every report next to the security status |

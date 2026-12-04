@@ -71,3 +71,5 @@ Generate a PQ hybrid key (user does this; nothing is sent to the agent): `ssh-ke
 ## 11. Enforcement limits (be honest)
 
 The engine, `negotiated.py`, `safety_gate.py` (forbids disabling host verification and adding classical algorithms on the command line), `report_lint.py` (matrix completeness, no "fully protected" next to a non-PASS row) and `state_store.py` are code, but only protect if the agent routes work through them. The Claude Code hook can be disabled by the user or bypassed by actions outside the hook's matcher; instructions can be ignored by a model. Evidence JSON is only as true as what the agent collected; the engine cannot verify a real server by itself. Live-agent behaviour is not exercised by CI.
+
+- **DigitalOcean Droplet Console (3.1.0)**: dedicated console sshd, time-limited JIT firewall, per-violation exceptions; legacy states are never PASS: see `integrations/digitalocean.md`. DigitalOcean's PQC blog post covers its domains, not SSH, the Droplet Console or its control plane.

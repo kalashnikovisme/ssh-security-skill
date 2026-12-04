@@ -102,3 +102,7 @@ Cover: decrypting recorded traffic (KEX); impersonating servers (host authentica
 ## Rollback instructions
 
 (Reference `rollback-plan.md`; no secrets.)
+
+## DigitalOcean Console (if applicable; `scripts/do_console.py report`)
+
+Main PQ SSH: | Droplet Console SSH state: | Recovery Console (user-verified with OS login): | Cloud Firewall: | Host firewall: | Exceptions: | JIT state / remaining: | Active classical sessions: | Web Console check (user): | Control-plane cryptography: UNVERIFIED unless evidenced. A legacy console is never an infrastructure PASS.

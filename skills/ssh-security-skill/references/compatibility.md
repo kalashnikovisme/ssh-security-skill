@@ -29,3 +29,7 @@ Evidence for "supported algorithms": the tool's own table (e.g. `netssh_capabili
 ## Result values
 
 PASS (tested ok) | FAIL | WARNING (works, degraded e.g. classical fallback) | NOT TESTED | NOT APPLICABLE (with reason) | BLOCKED (cannot test; say why).
+
+## DigitalOcean Droplet Console
+
+A provider browser console is a separate connector with its own client, port and keys: row `hosting-web-console` in the matrix, handled by `integrations/digitalocean.md`. Web Console working is not proof that the Recovery Console works, and neither is proof of post-quantum protection.

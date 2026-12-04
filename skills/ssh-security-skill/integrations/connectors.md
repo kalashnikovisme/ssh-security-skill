@@ -50,3 +50,5 @@ Unknown connector: ask what it is, treat as unknown, find its SSH client/library
 
 ## Verification evidence
 User confirmation for each, plus corroboration from `journalctl -u <new unit> --no-pager | python3 scripts/connections_summary.py` (anonymous). Do not mark PASS on a dry run.
+
+**3.1.0:** for DigitalOcean the full console scenario (separate console sshd, droplet-agent drop-in, JIT firewall, Recovery Console checks, exception handling) is in `integrations/digitalocean.md`; load it instead of the generic rules above whenever DigitalOcean or `droplet-agent` is present.

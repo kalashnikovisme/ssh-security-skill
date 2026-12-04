@@ -25,3 +25,5 @@ Choose the backup route by project type (detect from non-secret project files):
 - If the skill is not installed, tell the user its repository URL and how to install it; do not download-and-execute anything (SKILL.md 0.3). If neither fits, use `integrations/backups.md` and the provider snapshot.
 
 Invoke the other skill through the Skill tool in Claude Code (or ask the user to run it in Codex), pass it only the stack/provider facts, and never pass secrets. A backup is only counted when a **restore was tested** on synthetic or throwaway data, or the user confirms the snapshot exists in their panel.
+
+On DigitalOcean the Web Console does **not** count as independent fallback: only the Recovery Console does, and only after the user logs in to the OS through it (`integrations/digitalocean.md`).

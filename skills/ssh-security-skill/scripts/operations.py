@@ -290,6 +290,10 @@ def analyze(command, current_config_path=None, read=_read, db=None):
                 except ConfigUnknown as ex:
                     return _unknown("configuration cannot be fully analysed: %s" % ex)
                 return Effects(True, viol, POST_CONFIG, ["effects computed from the candidate file versus the current file"], "config_apply")
+        dc = args[1:] if exe.startswith("python") and args and os.path.realpath(args[0]) == os.path.join(SKILL_SCRIPTS, "do_console.py") else \
+            (args if os.path.realpath(argv[0]) == os.path.join(SKILL_SCRIPTS, "do_console.py") else None)
+        if dc is not None:
+            return _do_console_effects(dc)
         if exe in ("ufw",) and args[:1] == ["allow"]:
             return Effects(True, [dict(kind="open_firewall", setting=" ".join(args))], POST_CONFIG, ["firewall rule admits traffic"], "firewall_allow")
         if exe in ("ufw",) and args[:1] in (["deny"], ["reject"], ["limit"]):
@@ -297,6 +301,26 @@ def analyze(command, current_config_path=None, read=_read, db=None):
     except (ValueError, IndexError):
         return _unknown("typed operation parameters invalid")
     return _unknown("not a recognised typed operation: effect unknown")
+
+
+def _do_console_effects(a):
+    """do_console.py: only `jit open` creates a violation (a firewall window for ONE port, covered by its own exception)."""
+    if not a or a[0] in ("detect", "lint", "report", "render"):
+        return Effects(True, [], (), ["read-only analysis / artifact rendering into a user-chosen directory; nothing is applied"], "do_console_read")
+    if a[0] != "jit" or len(a) < 2:
+        return _unknown("unknown do_console.py subcommand")
+    opts = [x for x in a[2:] if x.startswith("--")]
+    if len(opts) != len(set(opts)):
+        return _unknown("repeated option: the effect is ambiguous")
+    o = {a[i]: a[i + 1] for i in range(2, len(a) - 1) if a[i].startswith("--")}
+    if a[1] == "open":
+        if not re.fullmatch(r"\d{1,5}", o.get("--port", "")):
+            return _unknown("jit open without an explicit --port")
+        return Effects(True, [dict(kind="open_firewall", setting="do-console-jit:%s" % o["--port"])], POST_CONFIG,
+                       ["time-limited firewall window (nftables set element with kernel timeout) for the console port"], "jit_open")
+    if a[1] in ("close", "end-sessions", "status", "check-closed"):
+        return Effects(True, [], (), ["closes access / ends sessions / reads state: restrictive or read-only"], "jit_" + a[1].replace("-", "_"))
+    return _unknown("unknown jit action")
 
 
 def input_files(command):

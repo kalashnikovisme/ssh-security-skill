@@ -55,7 +55,7 @@ Requirements: none for the instructions. The optional helper scripts need **Pyth
 
 ## Platforms
 
-Server-side guidance: Ubuntu, Debian, Arch Linux, Fedora, RHEL-family; guidance and "unknown, verify" rules for Alpine, BSD, macOS, Windows and appliances. Integrations: Kamal, Net::SSH, SSHKit, Capistrano, GitHub Actions, Ansible, backup tools (restic, Borg, rsync).
+Server-side guidance: Ubuntu, Debian, Arch Linux, Fedora, RHEL-family; guidance and "unknown, verify" rules for Alpine, BSD, macOS, Windows and appliances. Integrations: Kamal, Net::SSH, SSHKit, Capistrano, GitHub Actions, Ansible, backup tools (restic, Borg, rsync), **DigitalOcean Droplet Console** (3.1.0: isolated console sshd, on-demand nftables firewall window with kernel timeout, droplet-agent drop-in, Recovery Console checks; the Web Console stays usable without weakening the main post-quantum SSH, and a legacy console is never an infrastructure PASS; see `skills/ssh-security-skill/integrations/digitalocean.md`).
 
 ## How an audit goes
 
