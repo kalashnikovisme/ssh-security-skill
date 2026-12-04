@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2 - 2026-12-04
+
+- Less talk, more action: new brevity rules in SKILL.md section 2 (short replies, act first, no thinking out loud, no long explanations of what counts as fallback), target discovery from project config instead of asking for addresses, audit never blocked by the fallback question (asked once, one line, yes/no, only when a change is about to be proposed). Section 0 unchanged.
+
 ## 0.5.1 - 2026-12-03
 
 - New mandatory connector: the hosting provider's web console (DigitalOcean Droplet Console and equivalents). The skill asks, in the same inventory step as GitHub Actions, how it connects (user, provider-managed key type such as `ecdsa-sha2-nistp256`), tells the user how to open it, and keeps it working (recorded as a provider-imposed dependency under the quantum-strict policy, PASS only after the user confirms console login).
