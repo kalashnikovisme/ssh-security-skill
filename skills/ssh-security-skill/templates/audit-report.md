@@ -56,6 +56,7 @@ Statuses: PASS, FAIL, UNKNOWN, BLOCKED, APPROVED_EXCEPTION, PARTIAL, NOT_APPLICA
 
 Security status: (PASS / FAIL / UNKNOWN / BLOCKED / APPROVED_EXCEPTION / PARTIAL)
 Operational status: (ALLOWED / ALLOWED_BY_OWNER_EXCEPTION / BLOCKED_FOR_NEW_OPERATIONS)
+Enforcement level: (ADVISORY / HOOK_ENFORCED / ISOLATED_ENFORCEMENT: copy the output of `scripts/enforcement_status.py`; this is a separate axis from the security status)
 
 For every violation: severity, cause, affected components, consequence under the threat model, possible solutions, recommended solution, required user action.
 

@@ -125,6 +125,8 @@ class PqSshd(unittest.TestCase):
         self.assertEqual(b["status"], "OK", b["limitations"])
         for k in ("id", "check", "source", "executed_at", "scope", "tool_version", "result", "status", "expires_at", "limitations"):
             self.assertIn(k, b)
+        evidence.Ledger(st, "consents").append({"kind": "node_binding", "granted_on": "2026-12-04", "expires_on": "2026-12-30",
+                                                "payload": {"server": "server-a", "node": evidence.node_id(st)}})
         evidence.Ledger(st, "consents").append({"kind": "attestation", "granted_on": "2026-12-04", "expires_on": "2026-12-30",
                                                 "payload": {"name": "environment", "server": "server-a", "value": "test"}})
         ev, trusted, tr = evidence.assemble(st, "server-a", "2026-12-04")

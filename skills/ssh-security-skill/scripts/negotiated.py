@@ -22,6 +22,7 @@ Never printed or stored: fingerprints, key blobs, key file names, IPs, user name
   negotiated.py --parse < saved_stderr.txt      (parse client diagnostics from stdin; for tests)
 """
 import argparse
+import hashlib
 import re
 import subprocess
 import sys
@@ -113,6 +114,9 @@ def parse(stderr_text):
         out["outcome"] = "unreachable"
     else:
         out["outcome"] = "unknown"
+    fp = re.search(r"^debug1: Server host certificate: \S+ (SHA256:[A-Za-z0-9+/]{43})", stderr_text, re.M)
+    if fp and "server_host_cert" in out:      # only a digest of the public fingerprint is kept: it BINDS later CA evidence to this exact certificate
+        out["server_host_cert_id"] = hashlib.sha256(fp.group(1).encode()).hexdigest()[:16]
     m = re.search(r"no matching (key exchange method|host key type|cipher|MAC) found", stderr_text)
     if m:
         out["mismatch_category"] = m.group(1)
@@ -205,7 +209,8 @@ def to_evidence(facts):
          "auth_final_success": bool(ok), "auth_stages": stages,
          "cipher_c2s": cs, "cipher_s2c": sc,
          "mux_reused": bool(facts.get("mux_reused")), "mux_disabled": bool(facts.get("mux_disabled")),
-         "host_cert": {"present": bool(facts.get("server_host_cert")) or (hk is not None and "-cert" in hk), "ca_sig": None} if hk else None,
+         "host_cert": {"present": bool(facts.get("server_host_cert")) or (hk is not None and "-cert" in hk), "ca_sig": None,
+                       "cert_id": facts.get("server_host_cert_id")} if hk else None,
          "user_cert": {"present": user_cert, "ca_sig": None} if user_cert is not None else None}
     return c, lim
 

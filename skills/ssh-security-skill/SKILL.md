@@ -175,6 +175,11 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 | `evidence.py` | evidence collectors + tamper-evident store (`collect-connection/client/sshd/listeners/software/measures/cert-ca`); automatic records only. The agent never writes evidence JSON by hand |
 | `consent.py` | user consent registry (exceptions, declined measures, public exposure, attestations, per-operation approvals): needs a human at a terminal (`/dev/tty` code). Run it for the user with the `!` prefix or ask them to run it; never try to feed it input |
 | `workflow_gate.py` | one gate before any state-changing operation: approval + current plan + rollback + independent access + policy + exceptions; classes audit / transitional / operate / vulnerable |
+| `operations.py` | typed-operation and effect analysis: what a command or candidate sshd config would create (classical algorithms, listeners, weaker auth, forwarding); unknown effects are never "transitional" |
+| `exceptions.py` | per-violation exception coverage (instance, service, plan record, algorithm+purpose, port, live exposure, compensating measures) |
+| `inventory.py` | finds every real SSH listener by banner (not by name/port/config); judges each separately |
+| `sources.py` | per-claim source status for SSH-implementation PQ support (`data/implementations.json`); UNKNOWN is never "no" |
+| `enforcement_status.py` | prints the real enforcement level: ADVISORY / HOOK_ENFORCED / ISOLATED_ENFORCEMENT; copy it into every report next to the security status |
 | `compat.py` | supported vs. negotiated, fallback and PQ analysis, algorithm maturity |
 | `netssh_capabilities.py` | what the installed Ruby Net::SSH really supports |
 | `advisory.py` | patched/vulnerable/unknown honouring distro backports |
@@ -183,7 +188,7 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 | `rollback_guard.py` | validate, back up, apply, auto-rollback (dry run by default) |
 | `report_lint.py` | detect secrets/identifying data in reports |
 
-For stronger protection than instructions can give, the user can install the opt-in Claude Code hook in `scripts/claude_hook.py` (see `docs/ENFORCEMENT.md`); it blocks forbidden commands and secret-file reads in code.
+Evidence for a server is only local and only counts after the user binds the alias to this machine (`consent.py grant bind-node`); anything else is UNKNOWN. The strongest mode, `ISOLATED_ENFORCEMENT` (`docs/ISOLATED-ENFORCEMENT.md`), is opt-in and installed only by the owner. For stronger protection than instructions can give, the user can install the opt-in Claude Code hook in `scripts/claude_hook.py` (see `docs/ENFORCEMENT.md`); it blocks forbidden commands and secret-file reads in code.
 
 ## 6. Gates before Upgrade (all required)
 

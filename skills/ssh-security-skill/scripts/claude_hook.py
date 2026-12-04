@@ -57,5 +57,16 @@ def main():
                 return
 
 
+def guarded():
+    """Fail CLOSED on ANY error. In Claude Code only exit code 2 (or a JSON deny) blocks a tool call; an uncaught exception exits with 1,
+    which the harness treats as a NON-blocking error, so the command would run. Deny explicitly instead."""
+    try:
+        main()
+    except Exception as ex:      # noqa: BLE001
+        decision("deny", "hook error (%s): failing closed" % ex.__class__.__name__)
+        sys.stderr.write("ssh-security-skill hook error: failing closed\n")
+        sys.exit(2)
+
+
 if __name__ == "__main__":
-    main()
+    guarded()

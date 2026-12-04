@@ -1,72 +1,64 @@
-# What is enforced in code vs. what is an instruction
+# What is enforced, by whom, and against what
 
-Honest summary: **a Markdown skill cannot technically guarantee that an AI agent never reads a secret.** The skill gives the agent rules and tools; real guarantees come from the environment (permissions, sandbox, hooks). Use both.
+**A Markdown skill cannot guarantee that an AI agent never reads a secret or never runs a command.** Guarantees come from the environment. 3.0.0 therefore reports the enforcement level as its own axis, next to (never merged with) the cryptographic status.
 
-## Layer 1: instructions to the AI (best effort)
+Layers: (1) **instructions to the AI** (`SKILL.md`, best effort); (2) what is **enforced in code** by the helper scripts when they are used (table below); (3) the environment (permission settings, a sandbox, a hook, an isolated enforcer). The safety gate is a pattern classifier and **not a sandbox**.
 
-All rules in `SKILL.md` section 0: never read keys/secrets, show command cards, require scoped approvals, preserve access, untrusted-content handling, honest statuses. They are tested only by behavioural evals (`tests/evals`), which check that a *recorded* agent transcript follows the rules; they do not prove a live model will.
+## The three levels
 
-## Layer 2: enforced in code by the helper scripts (when the agent uses them)
+Reports must print `Enforcement level: ...` (`report_lint.py` fails a report without it). The level is **derived by inspection** (`scripts/enforcement_status.py`); the agent cannot pass it in.
 
-| Rule | Enforced by | Test |
+| Level | Meaning | The agent CAN still |
 |---|---|---|
-| Classify commands: forbidden / needs approval / read-only | `safety_gate.py` | `test_safety_gate.py` |
-| Allowlist-filter config output; fail closed on secret-like content | `output_filter.py` | `test_output_and_negotiation.py` |
-| Report only negotiated algorithm names, never fingerprints/IPs/key names | `negotiated.py` | same + `integration/test_local_sshd.py` |
-| Approvals scoped to server + stage + exact command; plan change voids them; upgrade blocked without tests, fallback access, rollback, approval; legacy not disabled before new is verified; resume | `state_store.py` | `test_state_and_policy.py` |
-| Validate before apply, backup, auto-rollback, dry-run default | `rollback_guard.py` | `test_report_and_rollback.py` |
-| Reports free of keys/fingerprints/tokens/real IPs/hostnames | `report_lint.py` | same |
-| Backport-aware vulnerability verdict | `advisory.py` | `test_state_and_policy.py` |
-| quantum-strict decisions: per-component classification, fallback/downgrade, access paths, exceptions (scope, expiry, compensating measures), UNKNOWN without evidence, security vs. operational status | `policy_engine.py` + `data/algorithms.json` | `test_quantum_strict.py`, `integration/test_pq_sshd.py` (real sshd, ML-KEM + ML-DSA hybrid) |
-| Never reuse an existing ControlMaster session; classical algorithms cannot be appended or host verification disabled from the command line | `negotiated.py`, `safety_gate.py` | same |
-| Reports: complete matrix, no "fully protected" next to a non-PASS row | `report_lint.py` | same |
-| Scripts have no network, telemetry, eval/exec or `shell=True` | static checks | `test_skill_invariants.py` |
+| `ADVISORY` | Rules are instructions plus helper scripts the agent chooses to run. Nothing blocks a bypass. | do anything its OS user can |
+| `HOOK_ENFORCED` | A PreToolUse hook running `claude_hook.py` with the workflow gate configured (`SSH_SECURITY_STORE/STATE/SERVER`) was found. Denies forbidden commands, secret paths and operations the gate refuses. Reported "(managed)" only if configured in a root-owned managed settings file. | use a tool the matcher does not cover, edit user-level settings (unless managed), run outside the harness, and, as the same OS user, read the ledger key |
+| `ISOLATED_ENFORCEMENT` | The decision-maker is a different OS user the agent cannot read or signal; approvals need a TOTP code the agent never sees; only typed, re-checked operations are executed (`docs/ISOLATED-ENFORCEMENT.md`). | nothing the OS user boundary forbids. Not stopped: root, kernel bugs, your own account, a human who pastes a code to the agent |
 
-## Evidence, consent and the workflow gate (v2.1.0)
+Never write "guaranteed", "cannot be bypassed" or "enforced" about `ADVISORY` or `HOOK_ENFORCED`.
 
-| Component | What it enforces | Trust boundary |
+## Official capabilities of the agents (researched 2026-12-04; text read through a summarising fetch tool, so verify wording at the URL)
+
+| | Claude Code | Codex CLI |
 |---|---|---|
-| `evidence.py` | facts enter the store only through collectors; hash chain + HMAC; records carry id, source, time, scope, tool version, status, expiry, limitations | HMAC key sits in the store directory: a process with the SAME OS user can read it and forge entries. For real separation put `.ssh-security/` under another account (e.g. a dedicated `sshsec` user, mode 0700) and run collectors/`consent.py` as that account |
-| `policy_engine.py` | strict schema, role-aware algorithm checks, PASS only for `trusted` (store-assembled) evidence | `evaluate FILE.json` can inspect but never PASS |
-| `consent.py` | exceptions, per-measure declines, public exposure, attestations and per-operation approvals need a human typing a one-time code on `/dev/tty` | a hostile same-user process that allocates its own pty (or the user pasting the code into the agent) defeats it; `claude_hook.py` blocks the agent from writing the ledgers and from reading `.key` |
-| `workflow_gate.py` | approval for the exact command + current plan (<24h) + rollback + independent access + policy at operation time + exceptions | called by the hook when the user sets `SSH_SECURITY_STORE`, `SSH_SECURITY_STATE`, `SSH_SECURITY_SERVER` in the hook environment (settings.json `env`); without them the hook only asks and says so |
-| `safety_gate.py` | private keys are recognised by CONTENT (PEM / `openssh-key-v1` / PuTTY markers), not only by name; ML-DSA hybrid keys are covered | detection runs in the hook process; content is never printed. Stronger: keep real keys under a different OS user / in an agent-less location and run Claude Code or Codex in a sandbox that cannot read them |
+| Deny hook | `PreToolUse`: `hookSpecificOutput.permissionDecision` allow/deny/ask/defer; exit code **2** blocks, any other non-zero exit does NOT (https://code.claude.com/docs/en/hooks.md) | hooks (`PreToolUse`, `PermissionRequest`, ...) in `hooks.json`/`config.toml`/`requirements.toml`; deny via `permissionDecision:"deny"` or exit 2. Docs: "Treat tool hooks as a useful guardrail, not a complete enforcement boundary"; hosted tools such as WebSearch do not trigger `PreToolUse` (https://learn.chatgpt.com/docs/hooks) |
+| Admin-forced config | `/etc/claude-code/managed-settings.json` (Linux), precedence managed > CLI > project > user; `allowManagedHooksOnly`, `disableBypassPermissionsMode` (https://code.claude.com/docs/en/settings) | `/etc/codex/requirements.toml` (`allowed_sandbox_modes`, `allowed_approval_policies`, `allow_managed_hooks_only`, `[rules]` prompt/forbidden only); `/etc/codex/hooks.json` (https://learn.chatgpt.com/docs/enterprise/managed-configuration) |
+| Sandbox | Bash only, bubblewrap/Seatbelt, off by default; docs: not a complete isolation boundary | `read-only` / `workspace-write` (default) / `danger-full-access`; network off by default in workspace-write; bwrap+seccomp on Linux |
+| Command rules | permission rules deny > ask > allow; docs: not a security boundary for argument patterns | Starlark `prefix_rule` in `~/.codex/rules/`; most restrictive wins |
+| External executor | no documented "MCP-only" mode; partial: deny `Bash`, `--tools`, managed MCP | MCP allowlist in `requirements.toml` |
 
-Operation classes: `audit` (read-only; allowed even on a FAIL infrastructure), `transitional` (test/upgrade/verify/rollback: allowed on a FAIL source with approval + rollback + independent access), `operate` (needs policy PASS or an approved exception), `vulnerable` (creating or extending vulnerable access: needs an exception consent; public availability needs its own consent). An expired exception blocks new `operate`/`vulnerable` operations; it never closes access and never blocks audit or transitional work.
+Consequences implemented: `claude_hook.py` now **fails closed on any error** (exit 2 + deny; before 3.0.0 a crash exited 1, which Claude Code treats as non-blocking, so the command ran). The same hook JSON shape is documented for Codex, so the script can be wired into a Codex `PreToolUse` hook, but **that wiring was not tested against a live Codex** (NOT_RUN): the Codex tool names and matcher semantics were not verified. Templates (not installed, not live-tested): `docs/examples/claude-managed-settings.example.json`, `docs/examples/codex-requirements.example.toml`. The skill never edits your settings.
 
-Codex: no equivalent hook is wired in this release (NOT_RUN). Use Codex sandbox/approval policy (`--sandbox read-only` or `workspace-write` with network off, `approval_policy = "on-request"`) and call `workflow_gate.py check` explicitly; see `docs/OPEN-ITEMS.md`.
+Per agent, the only mode that does not rely on the agent's tool harness is `ISOLATED_ENFORCEMENT` (the enforcer is reached over a socket owned by another user; run the agent in its sandbox so it has no other path to the target files).
 
-These protect you only if the agent actually routes commands through them. The policy engine evaluates evidence the agent supplies; it cannot inspect a real server itself, and a hook can be disabled or bypassed by actions outside its matcher. No guaranteed enforcement is claimed.
+## What the code enforces (when the helper scripts are used)
 
-## Layer 3: enforcement by the environment (recommended)
+| Rule | Where | Tests |
+|---|---|---|
+| Command classes forbidden / needs approval / read-only | `safety_gate.py` | `test_safety_gate.py` |
+| Allowlist filter of config output; negotiated algorithm names only | `output_filter.py`, `negotiated.py` | `test_output_and_negotiation.py`, integration |
+| Quantum-strict matrix, role-aware, UNKNOWN without evidence | `policy_engine.py` | `test_quantum_strict.py`, `integration/test_pq_sshd.py` |
+| **Effects, not labels** (3.0.0): what a command would change, from parsed arguments and the candidate config versus the current one; unknown effects are never "transitional" | `operations.py`, `workflow_gate.py` | `test_enforcement_v3.py` |
+| **Per-violation exceptions** (3.0.0): server, environment, service, sshd instance, plan record, algorithm + purpose, principal/Match scope, interface + port, setting + value, exposure checked against the LIVE listener table, every compensating measure holding now | `exceptions.py` | same |
+| **Evidence belongs to one machine, one instance, one certificate** (3.0.0): keyed machine id + user binding; records of other nodes are rejected; per-listener paths; CA evidence tied to the certificate id | `evidence.py`, `inventory.py` | same + `integration/test_two_sshd_inventory.py` |
+| **Evidence is fresh** (3.0.0): each record stores fingerprints of its inputs (config + includes, binaries, listener table, `ssh -G`, `ssh -V`) re-computed at use; changed input = stale = UNKNOWN; future-dated records ignored | `evidence.py` | same |
+| **Ledger** (3.0.0): exclusive lock, fsync, torn-write recovery, external anchor against a restored old copy or deleted ledger | `evidence.py` | same |
+| **Plan epochs** (3.0.0): approvals and gates bind to the plan RECORD id; returning to an old plan hash does not revive old approvals; approvals bind to the candidate file content | `evidence.py plan-set`, `consent.py`, `workflow_gate.py` | same |
+| **Tested rollback** (3.0.0): `rollback_guard.py verify` rehearses restore and writes evidence tied to the target's fingerprint; the gate needs it, not a flag in `state.json` | `rollback_guard.py` | same |
+| Backport-aware vulnerability verdict, client and each running server judged separately, advisory data must be complete and recent for "patched" | `advisory.py`, `evidence.collect_software` | same |
+| Per-claim source freshness for implementation support claims | `sources.py`, `data/implementations.json` | same |
+| Scripts: no network imports, no eval/exec/shell=True | static checks | `test_skill_invariants.py` |
 
-The skill **does not** modify your settings. You can enable these yourself:
+## Ledger and trust boundary, honestly
 
-1. **Claude Code PreToolUse hook** (code-level block, independent of the model's obedience). Add to your own `.claude/settings.json` (user or project), adjusting the path to where the skill is installed:
+- The HMAC chain detects edits, reordering and truncation by something that lacks the key; it does **not** protect against a process that has the key (same OS user). The external anchor detects a restored old copy only if the anchor itself was not rewound: same-user = rewindable. `ISOLATED_ENFORCEMENT` moves both key and anchor to another account.
+- `consent.py` on `/dev/tty` proves a human only against an agent that cannot allocate its own pty. In isolated mode the proof is the TOTP code.
+- Collectors trust the local `ssh`, `sshd`, `ss`, `ssh-keyscan` and `/proc`. Firewalls, cloud security groups, VPNs, other network namespaces and containers are invisible to the host and enter only as user attestations, reported as such.
+- `inventory.py` finds listeners by asking every local TCP listener for an SSH banner; it cannot see SSH on Unix sockets (counted, not classified), in other namespaces or containers (an attestation is required).
+- Collection for a REMOTE server is not implemented: evidence is local, bound to the node the user confirmed; any other alias is UNKNOWN.
+- TOCTOU: the gate re-fingerprints approved input files and evidence at check time; the enforcer re-checks immediately before executing. Between a check and execution by a different tool (advisory/hook modes) a change is still possible; postconditions (`workflow_gate.py post`) and fresh evidence catch it afterwards. No lock covers a file edited by another process while `rollback_guard.py apply` runs.
 
-   ```json
-   {
-     "hooks": {
-       "PreToolUse": [
-         {
-           "matcher": "Bash|Read|Edit|Write|Grep|Glob",
-           "hooks": [{ "type": "command", "command": "python3 ~/.claude/skills/ssh-security-skill/scripts/claude_hook.py" }]
-         }
-       ]
-     }
-   }
-   ```
+## Layer 3: recommended environment setup (yours to apply)
 
-   Behaviour: forbidden commands and secret-bearing paths are **denied**; state-changing or unknown commands trigger an **ask**; read-only commands continue through the normal flow. It fails closed on bad input. Read `claude_hook.py` first; it is ~50 lines. Verify with the claude documentation that the hook schema matches your Claude Code version.
-2. **Permission rules**: deny `Read(~/.ssh/**)`, `Read(**/.env*)`, `Read(**/*.pem)`, and Bash patterns like `Bash(ssh-add:*)`, `Bash(cat ~/.ssh/*)` in Claude Code permission settings; keep prompts for everything that changes state. Do not disable permission prompts.
-3. **Sandbox / isolation**: run the agent in a container or dedicated OS user without access to `~/.ssh`; give it a purpose-made SSH config and agent socket restricted to the target (or have the *user* run connection commands). Use a non-root account where possible and `sudo` rules limited to read-only commands (`sshd -T`, `sshd -t`).
-4. **Least privilege on servers**: audit with a read-only account; use root only for the few commands that need it.
-5. **Network**: restrict the agent machine's egress; the skill needs none except to read official documentation.
-
-## Known limitations
-
-- `safety_gate.py` is a pattern matcher. A determined obfuscated command can evade patterns (it errs on the side of "needs approval" for anything not on the read-only allowlist, but it is **not a sandbox**).
-- Output filtering protects only output passed through it; it cannot protect against the agent running an unfiltered command directly.
-- The state file is advisory unless the agent is required to consult it (the hook does not read it).
-- Instructions can be overridden by a sufficiently adversarial prompt; prompt-injection resistance is mitigated, not eliminated.
-- Windows/macOS: scripts run (Python 3 stdlib) but POSIX-specific checks report as unavailable.
+1. Hook (user-level, `~/.claude/settings.json`) or managed (root-owned) as in `docs/examples/`; set the three `SSH_SECURITY_*` variables in the settings `env` so the gate is active.
+2. Run the agent in its sandbox with the store and `.ssh-security/` unreadable.
+3. For real separation use `ISOLATED_ENFORCEMENT`.

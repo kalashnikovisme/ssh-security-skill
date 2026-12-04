@@ -11,7 +11,9 @@ changing any scoped field voids the consent.
   consent.py grant public     --store DIR --file EXC.json                      (separate approval for public availability)
   consent.py grant attest     --store DIR --server ALIAS --name NAME [--value V] [--days N]
   consent.py grant measure    --store DIR --server ALIAS --measure NAME [--days N]
-  consent.py grant operation  --store DIR --server ALIAS --stage S --plan-hash H --command CMD [--days 1]
+  consent.py grant bind-node  --store DIR --server ALIAS      (this alias IS this machine; evidence from here counts for no other alias)
+  consent.py grant gate       --store DIR --server ALIAS --name GATE   (independent_access_verified, existing_session_preserved, ... bound to the CURRENT plan)
+  consent.py grant operation  --store DIR --server ALIAS --stage S --plan-hash H --command CMD [--service SVC --instance I] [--days 1]
                               S: test upgrade verify rollback (transitional) | operate (ordinary operation) | vulnerable (creates/extends vulnerable access)
   consent.py list             --store DIR
 
@@ -29,8 +31,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evidence  # noqa: E402
+import operations  # noqa: E402
 import policy_engine as pe  # noqa: E402
 
+GATE_NAMES = {"independent_access_verified", "existing_session_preserved", "console_access_verified_by_user", "rollback_plan_prepared",
+              "dependency_map_confirmed_by_user", "connectors_inventory_confirmed_by_user"}
 NAMES = {"recovery_verified", "firewall_ipv4_verified", "firewall_ipv6_verified", "other_paths_confirmed", "environment",
          "no_classical_fallback:deployment", "no_classical_fallback:backup"}
 
@@ -55,29 +60,43 @@ def today():
     return datetime.date.today()
 
 
-def _exc(path):
+def _exc(path, store=None):
     with open(path) as f:
         e = json.load(f)
-    need = ("algorithm", "scope", "service", "access_path", "operations", "reason", "risk_assessment", "expires", "removal_plan")
+    need = ("algorithm", "scope", "service", "access_path", "operations", "reason", "risk_assessment", "expires", "removal_plan",
+            "instance", "exposure", "grants")
     miss = [k for k in need if not e.get(k)]
     sc = e.get("scope") or {}
     miss += ["scope.%s" % k for k in ("server", "environment", "connection") if not sc.get(k)]
     if miss:
         raise SystemExit("exception is incomplete: missing %s" % ",".join(miss))
+    if e["exposure"] not in ("loopback", "internal", "public"):
+        raise SystemExit("exposure must be loopback, internal or public")
+    if not isinstance(e["grants"], list) or not all(isinstance(g, dict) and g.get("kind") for g in e["grants"]):
+        raise SystemExit("grants must be a list of {kind, ...} entries: one per violation the exception covers")
+    for g in e["grants"]:
+        if any(v in ("*", "any", "all") or (isinstance(v, str) and "*" in v) for v in g.values()):
+            raise SystemExit("wildcards are not allowed in grants")
     e["approved_on"] = today().isoformat()          # the issue date is set HERE, from the clock, not by the agent
+    plan = evidence.Trust(store).current_plan(sc["server"]) if store else None
+    if not plan:
+        raise SystemExit("no plan record for this server: run `evidence.py plan-set` first")
+    e["plan_record"] = plan["id"]                   # bound to the current plan version by the ledger, not by the agent
     exp = pe.parse_day(e["expires"])
     if exp <= today() or (exp - today()).days > pe.load_db()["policy"]["exception_max_days"]:
         raise SystemExit("expiry must be in the future and within %d days" % pe.load_db()["policy"]["exception_max_days"])
     return e
 
 
-def grant(a):
+def grant(a, confirm=None):
+    """`confirm(summary) -> bool` is the human gate. Default: a code typed on /dev/tty. The isolated enforcer injects a TOTP check."""
+    confirm = confirm or confirm_on_tty
     L = evidence.Ledger(a.store, "consents")
     base = {"granted_on": today().isoformat(), "granted_at": evidence.iso(evidence.now())}
     if a.what in ("exception", "decline", "public"):
-        e = _exc(a.file)
+        e = _exc(a.file, a.store)
         dg = evidence.Trust.exception_digest(e)
-        scope = json.dumps({k: e[k] for k in ("algorithm", "scope", "service", "access_path", "operations", "expires", "reason")}, indent=1)
+        scope = json.dumps({k: e[k] for k in ("algorithm", "scope", "service", "instance", "exposure", "grants", "access_path", "operations", "expires", "reason")}, indent=1)
         if a.what == "exception":
             msg = "ALLOW A VULNERABLE ALGORITHM (not post-quantum)\n%s\nRisk: %s\nRemoval plan: %s\nThis does NOT allow: classical KEX, public exposure, root login, " \
                   "unlimited forwarding, other servers, use after expiry." % (scope, e["risk_assessment"], e["removal_plan"])
@@ -95,10 +114,40 @@ def grant(a):
     elif a.what == "operation":
         if a.stage not in ("test", "upgrade", "verify", "rollback", "operate", "vulnerable") or not (a.server and a.plan_hash and a.command):
             raise SystemExit("need --server --stage(test|upgrade|verify|rollback|operate|vulnerable) --plan-hash --command")
-        days = min(a.days, 7)
-        msg = "APPROVE ONE OPERATION on '%s' (stage %s, plan %s, valid %d day(s)):\n    %s" % (a.server, a.stage, a.plan_hash[:12], days, a.command)
+        plan = evidence.Trust(a.store).current_plan(a.server)
+        if not plan or plan["result"].get("plan_hash") != a.plan_hash:
+            raise SystemExit("--plan-hash is not the CURRENT plan recorded in the ledger (evidence.py plan-set)")
+        eff = operations.analyze(a.command)
+        days = min(a.days if a.days != 30 else 1, 7)
+        fx = "EFFECTS: unknown (not a typed operation; it will NOT be allowed as a transitional operation)" if not eff.known else \
+            "EFFECTS: %d violation(s): %s" % (len(eff.violations), "; ".join(sorted("%s %s" % (v["kind"], {k: x for k, x in v.items() if k != "kind" and x is not None}) for v in eff.violations)) or "none")
+        msg = "APPROVE ONE OPERATION on '%s' (stage %s, service %s, instance %s, plan %s, valid %d day(s)):\n    %s\n%s" % (
+            a.server, a.stage, a.service or "-", a.instance or "-", a.plan_hash[:12], days, a.command, fx)
+        files = operations.input_files(a.command)
+        exp = getattr(a, "expected_files_hash", None)
+        if exp is not None and (evidence.current_inputs_hash({"files": files}) if files else None) != exp:
+            raise SystemExit("the files changed since this operation was proposed: not approved")
         body = dict(base, kind="operation", expires_on=(today() + datetime.timedelta(days=days)).isoformat(),
-                    payload={"server": a.server, "stage": a.stage, "plan_hash": a.plan_hash, "command": a.command.strip()})
+                    payload={"server": a.server, "stage": a.stage, "plan_hash": a.plan_hash, "plan_record": plan["id"], "command": a.command.strip(),
+                             "service": a.service, "instance": a.instance,
+                             "input_files_hash": evidence.current_inputs_hash({"files": files}) if files else None})
+    elif a.what == "bind-node":
+        if not a.server:
+            raise SystemExit("--server required")
+        here = evidence.node_id(a.store)
+        if not here:
+            raise SystemExit("this machine has no machine-id: its identity cannot be established, evidence stays UNKNOWN")
+        msg = "BIND the alias '%s' to THIS machine (node %s). Evidence collected here will count for '%s' and for no other alias.\n" \
+              "Confirm only if '%s' really is the machine you are sitting on." % (a.server, here, a.server, a.server)
+        body = dict(base, kind="node_binding", payload={"server": a.server, "node": here}, expires_on=(today() + datetime.timedelta(days=min(a.days, 90))).isoformat())
+    elif a.what == "gate":
+        if a.name not in GATE_NAMES or not a.server:
+            raise SystemExit("need --server and --name one of %s" % sorted(GATE_NAMES))
+        plan = evidence.Trust(a.store).current_plan(a.server)
+        if not plan:
+            raise SystemExit("no plan record for this server")
+        msg = "I CONFIRM (user statement): %s for server '%s' under plan %s. It is void when the plan changes." % (a.name, a.server, plan["result"]["plan_hash"][:12])
+        body = dict(base, kind="gate", payload={"name": a.name, "server": a.server, "plan_record": plan["id"]}, expires_on=(today() + datetime.timedelta(days=1)).isoformat())
     elif a.what in ("attest", "measure"):
         if not a.server:
             raise SystemExit("--server required")
@@ -114,7 +163,7 @@ def grant(a):
             body = dict(base, kind="measure_attestation", payload={"measure": a.measure, "server": a.server}, expires_on=exp)
     else:
         raise SystemExit("unknown grant type")
-    if not confirm_on_tty(msg):
+    if not confirm(msg):
         return 1
     b = L.append(body)
     print("recorded %s (%s)" % (b["id"], b["kind"]))
@@ -135,6 +184,8 @@ def main(argv):
     ap.add_argument("--stage")
     ap.add_argument("--plan-hash")
     ap.add_argument("--command")
+    ap.add_argument("--service")
+    ap.add_argument("--instance")
     ap.add_argument("--public-exposure", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "list":

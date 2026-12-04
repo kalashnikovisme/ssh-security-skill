@@ -22,22 +22,54 @@ PLAN = "a" * 64
 CMD = "kamal deploy"
 
 
+PKG = "pacman -S openssh"          # a typed operation with known effects (OpenSSH package update)
+GATES = ("independent_access_verified", "existing_session_preserved", "rollback_plan_prepared", "console_access_verified_by_user")
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix="sshsec-wf-")
         self.addCleanup(shutil.rmtree, self.d, True)
         self.state = os.path.join(self.d, "state.json")
-        self.gates = {g: 1 for g in ("rollback_plan_prepared", "independent_access_verified", "console_access_verified_by_user")}
+        self.cfg = os.path.join(self.d, "sshd_config")
+        with open(self.cfg, "w") as f:
+            f.write("Port 2222\nListenAddress 127.0.0.1\nPasswordAuthentication no\n")
+        import state_store
+        self.gates = {g: 1 for g in state_store.GATES}
         self.write_state()
+        self.consent("node_binding", {"server": "server-a", "node": evidence.node_id(self.d)})
+        self.set_plan(PLAN)
+        self.confirm_gates()
+        self.rollback_tested()
+
+    def consent(self, kind, payload, **kw):
+        body = {"kind": kind, "granted_on": TODAY, "granted_at": TODAY + "T10:00:00Z", "expires_on": "2026-12-10", "payload": payload}
+        body.update(kw)
+        return evidence.Ledger(self.d, "consents").append(body)
+
+    def set_plan(self, h):
+        self.plan_id = evidence.record(self.d, "server-a", "plan.set", "t", {}, {"plan_hash": h}, "OK", ttl=86400)["id"]
+        self.plan_hash = h
+
+    def confirm_gates(self, names=GATES):
+        for g in names:
+            self.consent("gate", {"name": g, "server": "server-a", "plan_record": self.plan_id})
+
+    def rollback_tested(self, status="OK"):
+        return evidence.record(self.d, "server-a", "rollback.tested", "t", {}, {"problems": [], "target": os.path.realpath(self.cfg)}, status, inputs={"files": [self.cfg]})
 
     def write_state(self, plan=PLAN, plan_t=None, gates=None):
         with open(self.state, "w") as f:
+            import state_store
+            checks = {c: {"status": "PASS", "note": "", "t": 1} for c in ["audit_complete", "plan_complete"] + state_store.REQUIRED_TESTS}
             json.dump({"version": 1, "servers": {"server-a": {"plan_hash": plan, "plan_t": plan_t or int(time.time()), "gates": self.gates if gates is None else gates,
-                                                              "checks": {}, "approvals": [], "log": []}}}, f)
+                                                              "checks": checks, "approvals": [{"stage": "upgrade", "commands": [], "plan_hash": plan, "t": 1}],
+                                                              "log": []}}}, f)
 
-    def approve(self, stage, cmd=CMD, plan=PLAN, expires="2026-12-10"):
-        return evidence.Ledger(self.d, "consents").append({"kind": "operation", "granted_on": TODAY, "granted_at": TODAY + "T10:00:00Z", "expires_on": expires,
-                                                           "payload": {"server": "server-a", "stage": stage, "plan_hash": plan, "command": cmd}})
+    def approve(self, stage, cmd=CMD, plan=None, expires="2026-12-10", **payload):
+        pl = {"server": "server-a", "stage": stage, "plan_hash": plan or self.plan_hash, "plan_record": self.plan_id, "command": cmd, "service": "sshd", "instance": None}
+        pl.update(payload)
+        return self.consent("operation", pl, expires_on=expires)
 
     def gate(self, cmd=CMD):
         return workflow_gate.check(cmd, self.d, self.state, "server-a", TODAY)
@@ -50,12 +82,13 @@ class Consent(Base):
                               start_new_session=True)
 
     def test_grant_refuses_without_a_human_terminal_and_writes_nothing(self):
+        before = len(evidence.Ledger(self.d, "consents").read()[0])
         for args in (("grant", "attest", "--store", self.d, "--server", "server-a", "--name", "recovery_verified"),
-                     ("grant", "operation", "--store", self.d, "--server", "server-a", "--stage", "operate", "--plan-hash", PLAN, "--command", CMD)):
+                     ("grant", "operation", "--store", self.d, "--server", "server-a", "--stage", "operate", "--plan-hash", self.plan_hash, "--command", CMD)):
             r = self.run_consent(*args, stdin="yes\n")
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
             self.assertIn("no controlling terminal", r.stderr)
-        self.assertFalse(os.path.exists(os.path.join(self.d, "consents.jsonl")))
+        self.assertEqual(len(evidence.Ledger(self.d, "consents").read()[0]), before)       # nothing was added to the consent ledger
 
     def test_piped_confirmation_or_code_guess_is_not_consent(self):
         r = self.run_consent("grant", "decline", "--store", self.d, "--file", "/dev/null", "--measure", "monitoring", stdin="000000\n")
@@ -109,10 +142,14 @@ class Evidence(Base):
     def test_expired_failed_and_stale_config_evidence_is_not_used(self):
         evidence.record(self.d, "server-a", "client.config", "s", {}, {"client_offered": {"kex": ["x"]}}, "OK", ttl=-5)   # already expired
         ev, _, _ = evidence.assemble(self.d, "server-a", TODAY); self.assertNotIn("client_offered", ev)
-        evidence.record(self.d, "server-a", "client.config", "s", {}, {"client_offered": {"kex": ["x"]}}, "OK", config_hash="old")
-        ev, _, _ = evidence.assemble(self.d, "server-a", TODAY, config_hashes={"client.config": "new"})
+        self.consent("node_binding", {"server": "server-a", "node": evidence.node_id(self.d)}) if False else None
+        evidence.record(self.d, "server-a", "client.config", "s", {}, {"client_offered": {"kex": ["x"]}}, "OK", inputs={"files": [self.cfg]})
+        ev, _, _ = evidence.assemble(self.d, "server-a", TODAY); self.assertIn("client_offered", ev)       # unchanged inputs: accepted
+        with open(self.cfg, "a") as f:
+            f.write("PermitRootLogin yes\n")                                                              # the file changed after collection
+        ev, _, _ = evidence.assemble(self.d, "server-a", TODAY)
         self.assertNotIn("client_offered", ev)                              # config changed after collection -> evidence void
-        ev, _, _ = evidence.assemble(self.d, "server-a", TODAY, config_hashes={"client.config": "old"}); self.assertIn("client_offered", ev)
+        self.assertIn("client.config", ev["evidence_notes"]["stale"])
         evidence.record(self.d, "server-a", "client.config", "s", {}, {}, "FAILED")           # a newer FAILED record is not shadowed by the older OK
         ev, _, _ = evidence.assemble(self.d, "server-a", TODAY); self.assertNotIn("client_offered", ev)
 
@@ -147,29 +184,31 @@ class Gate(Base):
 
     def test_agent_written_state_approval_is_not_consent(self):
         s = json.load(open(self.state)); s["servers"]["server-a"]["approvals"] = [{"stage": "operate", "commands": [CMD], "plan_hash": PLAN}]
+        s["servers"]["server-a"]["checks"] = {}
         json.dump(s, open(self.state, "w"))
         self.assertEqual(self.gate()[0], 10)
 
     def test_changing_the_plan_voids_the_approval(self):
-        self.approve("upgrade"); self.assertEqual(self.gate()[0], 0)
-        self.write_state(plan="b" * 64); self.assertEqual(self.gate()[0], 10)
+        self.approve("upgrade", PKG); self.assertEqual(self.gate(PKG)[0], 0)
+        self.set_plan("b" * 64); self.assertEqual(self.gate(PKG)[0], 10)
 
     def test_stale_plan_blocks(self):
-        self.approve("upgrade"); self.write_state(plan_t=int(time.time()) - 90000)
-        code, _, why = self.gate(); self.assertEqual(code, 10); self.assertIn("older than 24h", why[0])
+        self.approve("upgrade", PKG)
+        evidence.record(self.d, "server-a", "plan.set", "t", {}, {"plan_hash": PLAN}, "OK", ttl=-5)      # the newest plan record has expired
+        code, _, why = self.gate(PKG); self.assertEqual(code, 10); self.assertIn("older than 24h", why[0])
 
     def test_approval_is_for_this_exact_command_and_server(self):
-        self.approve("upgrade"); self.assertEqual(self.gate(CMD + " --destroy")[0], 10)
-        self.assertEqual(workflow_gate.check(CMD, self.d, self.state, "server-b", TODAY)[0], 10)
+        self.approve("upgrade", PKG); self.assertEqual(self.gate(PKG + " --destroy")[0], 10)
+        self.assertEqual(workflow_gate.check(PKG, self.d, self.state, "server-b", TODAY)[0], 10)
 
     def test_expired_approval_does_not_apply(self):
-        self.approve("upgrade", expires="2026-12-01"); self.assertEqual(self.gate()[0], 10)
+        self.approve("upgrade", PKG, expires="2026-12-01"); self.assertEqual(self.gate(PKG)[0], 10)
 
     def test_transitional_work_is_allowed_on_a_failing_infrastructure_but_needs_rollback_and_access(self):
-        self.approve("upgrade")
-        self.assertEqual(self.gate()[:2], (0, "transitional"))              # no policy PASS needed to MIGRATE away from FAIL
-        self.write_state(gates={"independent_access_verified": 1}); c = self.gate()
-        self.assertEqual(c[0], 10); self.assertIn("rollback_plan_prepared", c[2][0])
+        self.approve("upgrade", PKG)
+        self.assertEqual(self.gate(PKG)[:2], (0, "transitional"))           # no policy PASS needed to MIGRATE away from FAIL
+        self.set_plan(PLAN); self.approve("upgrade", PKG); self.confirm_gates(("independent_access_verified",)); c = self.gate(PKG)
+        self.assertEqual(c[0], 10); self.assertIn("rollback_plan_prepared", " ".join(c[2]))    # the agent-written state.json gates do not count
 
     def test_operate_needs_policy_pass(self):
         self.approve("operate")
@@ -186,13 +225,13 @@ class Gate(Base):
         self.assertTrue(any(e["body"]["check"] == "policy.run" for e in ents))
 
     def test_creating_vulnerable_access_needs_an_exception_consent(self):
-        self.approve("vulnerable"); self.patch_policy(pe.PASS)
-        c = workflow_gate.check(CMD, self.d, self.state, "server-a", TODAY)
+        self.approve("vulnerable", "ufw allow 22"); self.patch_policy(pe.PASS)
+        c = workflow_gate.check("ufw allow 22", self.d, self.state, "server-a", TODAY)
         self.assertEqual((c[0], c[1]), (20, "vulnerable"))
 
     def test_broken_ledger_denies(self):
-        self.approve("upgrade"); p = os.path.join(self.d, "consents.jsonl"); open(p, "a").write("garbage\n")
-        self.assertEqual(self.gate()[0], 20)
+        self.approve("upgrade", PKG); p = os.path.join(self.d, "consents.jsonl"); open(p, "a").write("garbage\n")
+        self.assertEqual(self.gate(PKG)[0], 20)
 
     def test_gate_exit_codes_are_nonzero_unless_allowed(self):
         r = subprocess.run([sys.executable, os.path.join(helpers.SCRIPTS, "workflow_gate.py"), "check", "--store", self.d, "--state", self.state,
@@ -220,7 +259,7 @@ class Hook(Base):
         r = self.call("Bash", {"command": CMD}, self.env()); self.assertEqual(r["permissionDecision"], "deny"); self.assertIn("workflow gate", r["permissionDecisionReason"])
 
     def test_with_user_consent_hook_still_asks_never_silently_allows(self):
-        self.approve("upgrade"); r = self.call("Bash", {"command": CMD}, self.env()); self.assertEqual(r["permissionDecision"], "ask")
+        self.approve("upgrade", PKG); r = self.call("Bash", {"command": PKG}, self.env()); self.assertEqual(r["permissionDecision"], "ask")
 
     def test_without_configuration_hook_says_so_honestly(self):
         r = self.call("Bash", {"command": CMD}); self.assertEqual(r["permissionDecision"], "ask"); self.assertIn("NOT configured", r["permissionDecisionReason"])

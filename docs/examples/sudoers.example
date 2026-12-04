@@ -1,0 +1,3 @@
+# EXAMPLE ONLY (not installed by anything). Lets the enforcer user run exactly these commands as root, nothing else.
+# Review, adapt the unit name, then install with: visudo -f /etc/sudoers.d/ssh-security-enforcer
+sshsec-enforcer ALL=(root) NOPASSWD: /usr/bin/systemctl reload sshd, /usr/bin/systemctl reload sshd.service

@@ -1,0 +1,11 @@
+# EXAMPLE for /etc/codex/requirements.toml (admin-managed; users cannot override). Not installed by the skill and NOT live-tested here.
+# Source (as read on 2026-12-04, summarised): https://learn.chatgpt.com/docs/enterprise/managed-configuration
+# The [rules] entry below is an ILLUSTRATION: its exact pattern syntax was NOT verified. Verify every key against the Codex version you run. Codex documents tool hooks as "a useful guardrail, not a complete enforcement boundary".
+allowed_sandbox_modes = ["read-only", "workspace-write"]
+allowed_approval_policies = ["on-request"]
+allow_managed_hooks_only = true
+
+[rules]
+prefix_rules = [
+  { pattern = [{ token = "systemctl" }, { any_of = ["stop", "disable", "mask", "restart", "reload"] }], decision = "forbidden", justification = "SSH service changes go through the isolated enforcer" },
+]

@@ -39,6 +39,18 @@ Create `platforms/<name>.md`: support status source, package/version/origin comm
 
 Create `integrations/<name>.md`: which SSH client/library it really uses, how to find its version and algorithm table safely, risks, safe test ladder, matrix row, compensating controls. Never instruct reading secrets.
 
+## Public interfaces (what semantic versioning protects)
+
+These are the stable, user-visible contracts. Changing one incompatibly (removing/renaming a field, command, flag or exit code, or making an accepted input invalid) is a **MAJOR** change; additive, backward-compatible changes are MINOR:
+
+1. `SKILL.md` section 0 and the quantum-strict policy semantics (statuses and their meaning).
+2. Command-line interfaces and exit codes of every script in `scripts/` that the skill tells users or agents to run.
+3. The JSON formats a user or agent writes or stores: policy-engine evidence (`schema`), exception and consent payloads, ledger records, `state.json`, `data/*.json` fields read by scripts.
+4. The report format checked by `report_lint.py`.
+5. The `enforcer/` socket API and `install.sh` options.
+
+Internal functions of the scripts are not public unless a document above names them. A release that makes previously accepted stored data untrusted or invalid needs a migration note (`docs/MIGRATION-*.md`) and, being breaking, a MAJOR bump. Never rewrite published tags or history to fix a wrong number: release the correct next version and say so in the changelog.
+
 ## Releasing
 
 1. Bump `skills/ssh-security-skill/VERSION` (semantic versioning: PATCH wording/fixes, MINOR new workflows/scripts/platforms/integrations, MAJOR breaking or any safety-policy change).

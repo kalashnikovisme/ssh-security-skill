@@ -584,15 +584,25 @@ def exit_code(res):
     return 5 if res.get("invalid") else EXIT.get(res["security_status"], 3)
 
 
-def render(res):
+def render(res, enforcement=None):
     lines = ["| Check | Result | Evidence | Status |", "|---|---|---|---|"]
     for n, r, e, s in res["matrix"]:
         lines.append("| %s | %s | %s | %s |" % (n, str(r).replace("|", "/"), e, s))
     lines += ["", "Security status: %s" % res["security_status"], "Operational status: %s" % res["operational_status"],
-              "Evidence provenance: %s" % ("verified store" if res.get("trusted") else "UNVERIFIED")]
+              "Evidence provenance: %s" % ("verified store" if res.get("trusted") else "UNVERIFIED"),
+              "Enforcement level: %s" % (enforcement or "ADVISORY")]       # derived by enforcement_status.py, never supplied by the agent
     if res["note"]:
         lines.append("Note: " + res["note"])
     return "\n".join(lines) + "\n"
+
+
+def _enforcement_level():
+    """Derived by inspection (enforcement_status.py); the agent cannot pass a level in."""
+    try:
+        import enforcement_status
+        return enforcement_status.detect()["level"]
+    except Exception:       # noqa: BLE001 - never let reporting break the audit; unknown means ADVISORY
+        return "ADVISORY"
 
 
 def main(argv):
@@ -616,7 +626,7 @@ def main(argv):
         except (OSError, ValueError) as ex:
             print("INVALID_INPUT: %s" % ex); return 5
         res = evaluate(ev, today, trusted=False)
-        sys.stdout.write(render(res)); return exit_code(res)
+        sys.stdout.write(render(res, _enforcement_level())); return exit_code(res)
     if argv and argv[0] == "evaluate-store":
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import evidence
@@ -626,7 +636,7 @@ def main(argv):
             print("--server required"); return 5
         ev, trusted, ledger = evidence.assemble(store, server, today)
         res = evaluate(ev, today, trusted=trusted, ledger=ledger)
-        sys.stdout.write(render(res)); return exit_code(res)
+        sys.stdout.write(render(res, _enforcement_level())); return exit_code(res)
     print(__doc__)
     return 5
 

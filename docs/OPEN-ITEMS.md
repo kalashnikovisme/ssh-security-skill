@@ -1,28 +1,19 @@
-# Open items and honest limits (release 2.1.0)
+# Open items and honest limits (release 3.0.0)
 
-Status vocabulary: DONE, NOT_RUN (not executed), BLOCKED (needs something the owner must provide), SKIPPED (environment lacks it).
+Status: DONE, NOT_RUN, BLOCKED (needs the owner), LIMIT.
 
-## Not executed in this release
-
-| Item | Status | Why / what is needed |
+| Item | Status | Detail |
 |---|---|---|
-| Refreshed research matrix for libssh, Paramiko, Go x/crypto/ssh, SSHKit, Kamal, Capistrano, Ansible, Net::SSH, PuTTY, NSA/CISA/NCSC, NIST, IETF drafts | NOT_RUN | Needs web access to primary sources and per-tool practical tests; the existing statements in `references/` remain dated 2026-12-04 snapshots and must be re-verified. Do not read the absence of PQ support there as final. Practical results we DO have: Net::SSH 7.3.8 / SSHKit 1.25.1 / Kamal 2.12.0 work through a ProxyCommand to a PQ OpenSSH (tests/integration/test_kamal_chain.py); Net::SSH alone cannot connect to the PQ-only endpoint |
-| Isolation of the inner sshd from untrusted CONTAINERS and other local users | NOT_RUN (partly) | Tested: no TCP listener at all, Unix socket mode 0600 owned by the user, IPv4/IPv6 loopback probes. Not tested: a second OS user and a Docker container (needs root/another account and an image). Binding to localhost is not claimed as isolation |
-| Real GitHub Actions workflow on a throw-away repository | BLOCKED | Needs a temporary repository/runner owned by the user; no production keys may be used. `.github/workflows/integration.yml` runs the local integration tests only |
-| Live behavioural evals with real Claude Code and Codex | NOT_RUN | Needs paid API/credentials and the owner's consent. Reproduction plan: `tests/evals/live/README.md`. The existing `tests/evals` grade recorded traces only |
-| Codex hook/sandbox integration | NOT_RUN | No verified Codex PreToolUse equivalent was exercised. Use sandbox + approval policy and call `workflow_gate.py` explicitly |
-| Same-user separation of the evidence store | LIMIT | Documented in `docs/ENFORCEMENT.md`; needs a dedicated OS account |
-| Algorithm database sources | LIMIT | `source` fields are citations (RFC/OpenSSH notes) from the 2026-12-04 review, not machine-fetched in this release |
+| Real GitHub Actions run | BLOCKED | Needs a throw-away repository owned by the owner (private repo, free runner minutes, no secrets). Plan: create `ssh-sec-ci-test` private repo, push this tree, run `integration.yml` via workflow_dispatch, delete the repo. Awaiting consent |
+| Install of the enforcer on the real machine (users, groups, systemd) | BLOCKED | Needs root and the owner's decision. Rehearsed rootless with real distinct uids (`tests/isolated`); the systemd unit was NOT started on a real host |
+| Live Claude Code / Codex behaviour | NOT_RUN | Hook exit-code behaviour is from the docs and unit-tested; Codex hook wiring is not exercised against a live Codex; managed-settings examples are not live-tested |
+| OpenSSH advisory data | LIMIT | `data/advisories.json` coverage is `partial` (25 entries read through a summarising fetch tool; older entries and distro fixed versions missing), so no version is ever reported "patched"; a complete read of openssh.com/security.html is needed |
+| NSA CNSA 2.0, NIST IR 8547 dates | LIMIT | Primary documents could not be fetched (403 / binary); not cited as facts. CISA/NCSC/FIPS pages were read (`data/guidance.json`) |
+| SSH implementation matrix | LIMIT | Net::SSH, SSHKit, Kamal, Capistrano, Ansible PQ status is UNKNOWN (no statement found), not "unsupported"; libssh/Paramiko/Go/PuTTY signature support UNKNOWN. Quotes are near-verbatim (summarising fetch tool) |
+| Remote servers | LIMIT | Collectors run locally only; any other alias is UNKNOWN |
+| Containers / other network namespaces | LIMIT | Not visible to the collector; tested facts: loopback is reachable by other local uids and by host-network containers; not by default-bridge containers or other netns |
+| Unix-domain-socket SSH | LIMIT | counted, not classified |
+| Same-user separation | LIMIT | Only ISOLATED_ENFORCEMENT separates; HMAC key, anchor and `/dev/tty` consent are defeatable by a same-user process |
+| Independent review | see CHANGELOG 3.0.0 | performed by a separate agent context; its findings and fixes are listed there |
 
-| Independent code review | LIMIT | Not performed by a separate reviewer: only self-review plus exhaustive input mutation, seeded fuzzing and code mutation testing (`tools/mutation_test.py`, 92.7%; survivors are mostly message text and defensive duplicates) |
-| `rollback_guard.py` / `report_lint.py` inside the gate | NOT_RUN | The gate requires the user-confirmed `rollback_plan_prepared` and `independent_access_verified` gates; it does not yet execute `rollback_guard.py` itself, and `report_lint.py` still runs only when the agent calls it |
-| `optional_pq_flag` | LIMIT | The collector can only see the ssh config; a wrapper script or environment variable outside it is not visible (the record says so) |
-
-## Remaining bypass possibilities (not exhaustive)
-
-- Anyone who can edit `settings.json` or the hook environment can switch the gate off; so can an agent with unrestricted shell access running outside the hook matcher.
-- A same-user process can read `.ssh-security/.key` and forge ledger entries, or drive `consent.py` through its own pty.
-- A user who pastes the consent code into the chat hands it to the agent.
-- Collectors trust the local `ssh`, `sshd`, `ss`, `/proc` binaries and the OpenSSH debug format (verified on OpenSSH 10.6p1; older clients without the `signing using` line yield UNKNOWN, not PASS).
-- Firewalls, cloud security groups, VPN and console paths are invisible to the host; they only enter as user attestations, reported as such.
-- `version_ok` proves only "upstream version >= policy.min_openssh"; distro backports and CVE status need `advisory.py`.
+| Mutation survivors (policy_engine, 16) | LIMIT | lines 75, 84, 91, 202, 231, 233, 261, 319, 332, 338, 357, 378, 387, 558 of `policy_engine.py`: message text, duplicate guards; 261/338/387 (decision-adjacent) were NOT individually proven equivalent |

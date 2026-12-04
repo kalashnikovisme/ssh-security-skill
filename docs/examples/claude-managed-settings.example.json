@@ -1,0 +1,19 @@
+{
+  "_comment": "EXAMPLE for /etc/claude-code/managed-settings.json (root-owned: user/project settings cannot override it). Not installed by the skill and NOT live-tested here. Official doc: https://code.claude.com/docs/en/settings (managed settings). Verify the key names against your Claude Code version first.",
+  "allowManagedHooksOnly": true,
+  "disableBypassPermissionsMode": "disable",
+  "env": {
+    "SSH_SECURITY_STORE": "/var/lib/ssh-security/store",
+    "SSH_SECURITY_STATE": "/var/lib/ssh-security/state.json",
+    "SSH_SECURITY_SERVER": "server-a"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|Grep|Glob",
+        "hooks": [{ "type": "command", "command": "python3 /opt/ssh-security-enforcer/scripts/claude_hook.py" }]
+      }
+    ]
+  },
+  "permissions": { "deny": ["Read(/var/lib/ssh-security/**)"] }
+}

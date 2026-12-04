@@ -72,6 +72,10 @@ class ExcEnv:
 
     def __init__(self):
         self.d = tempfile.mkdtemp(prefix="sshsec-t-")
+        self.fixture = os.path.join(self.d, "fixture.conf")
+        open(self.fixture, "w").write("fixture\n")
+        evidence.Ledger(self.d, "consents").append({"kind": "node_binding", "granted_on": TODAY, "expires_on": "2026-12-30",
+                                                    "payload": {"server": "server-a", "node": evidence.node_id(self.d)}})
         self.exc = {"algorithm": "ssh-ed25519", "scope": {"server": "server-a", "environment": "production", "connection": "legacy-inner"},
                     "service": "legacy-inner-sshd", "access_path": "via PQ tunnel only", "operations": ["deploy"], "reason": "legacy client",
                     "risk_assessment": "classical key inside PQ tunnel", "expires": "2026-12-30", "approved_on": TODAY,
@@ -90,7 +94,7 @@ class ExcEnv:
             if m == "monitoring":
                 self.consent("measure_attestation", {"measure": m, "server": "server-a"})
             else:
-                evidence.record(self.d, "server-a", "measure.%s" % m, "test", {}, {"holds": True}, "OK")
+                evidence.record(self.d, "server-a", "measure.%s" % m, "test", {}, {"holds": True}, "OK", inputs={"files": [self.fixture]})
         return self
 
     def decline(self, m):

@@ -144,3 +144,8 @@ docs/ENFORCEMENT.md          what is enforced vs. instructed
 ## License
 
 MIT
+
+
+## Enforcement levels (3.0.0)
+
+Reports show `Enforcement level:` separately from the cryptographic status: `ADVISORY` (instructions only), `HOOK_ENFORCED` (a hook with the workflow gate is active), `ISOLATED_ENFORCEMENT` (an enforcer running as another OS user with TOTP approval; opt-in, never installed automatically, see `docs/ISOLATED-ENFORCEMENT.md`). The gate now judges what an operation would actually change, covers every violation with its own exception, binds evidence to one machine and re-checks freshness. Upgrading from 2.x: `docs/MIGRATION-3.0.md`.

@@ -19,6 +19,12 @@ Commands are split with shlex and executed WITHOUT a shell.
   rollback_guard.py apply --target T --candidate C --backup-dir D --validate-cmd '...{file}'
          --reload-cmd '...' --confirm-file F --confirm-seconds 120 [--execute]
   rollback_guard.py restore --target T --backup-dir D --reload-cmd '...' [--execute]
+  rollback_guard.py prepare --target T --backup-dir D [--execute]            (take the backup BEFORE any change)
+  rollback_guard.py verify  --target T --backup-dir D --validate-cmd '...{file}' --store DIR --server ALIAS
+        REHEARSES the rollback and writes an automatic evidence record `rollback.tested` only if: the backup is byte-identical to the
+        CURRENT target, the backup passes the validate command, and a restore into a scratch file reproduces it exactly. The record is
+        tied to the target file's fingerprint: any later change of the target voids it. The reload step needs privileges and is NOT
+        exercised (the record says so); `independent_access_verified` stays a separate user confirmation.
 """
 import argparse
 import os
@@ -90,14 +96,61 @@ def restore(a):
     return 0
 
 
+def sha(path):
+    import hashlib
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def prepare(a):
+    bak = backup_path(a.backup_dir, a.target)
+    if not a.execute:
+        print("DRY RUN - would copy %s to %s (mode 0600)" % (a.target, bak))
+        return 0
+    os.makedirs(a.backup_dir, mode=0o700, exist_ok=True)
+    shutil.copy2(a.target, bak)
+    os.chmod(bak, 0o600)
+    print("BACKUP READY")
+    return 0
+
+
+def verify(a):
+    import tempfile
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import evidence
+    bak = backup_path(a.backup_dir, a.target)
+    problems = []
+    if not os.path.exists(bak):
+        problems.append("no backup file")
+    elif sha(bak) != sha(a.target):
+        problems.append("backup differs from the current target (it would not restore the current state)")
+    else:
+        if a.validate_cmd and not run(a.validate_cmd, bak):
+            problems.append("the backup does not pass the validate command")
+        with tempfile.TemporaryDirectory() as td:
+            scratch = os.path.join(td, "restored")
+            shutil.copyfile(bak, scratch)
+            if sha(scratch) != sha(a.target):
+                problems.append("scratch restore is not identical")
+    status = "OK" if not problems else "FAILED"
+    b = evidence.record(a.store, a.server, "rollback.tested", "rollback_guard.py verify", {}, {"target": os.path.realpath(a.target), "target_sha256": sha(a.target) if os.path.exists(a.target) else None,
+                        "problems": problems}, status, ttl=3600, inputs={"files": [a.target, bak]},
+                        limitations=["restore into a scratch file only; the reload command and the real restore were not exercised",
+                                     "does not prove independent access (separate user confirmation)"])
+    print("%s %s" % (status, "; ".join(problems) or "rollback rehearsed (%s)" % b["id"]))
+    return 0 if status == "OK" else 3
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["apply", "restore"])
+    ap.add_argument("mode", choices=["apply", "restore", "prepare", "verify"])
+    ap.add_argument("--store")
+    ap.add_argument("--server")
     ap.add_argument("--target", required=True)
     ap.add_argument("--candidate")
     ap.add_argument("--backup-dir", required=True)
     ap.add_argument("--validate-cmd")
-    ap.add_argument("--reload-cmd", required=True)
+    ap.add_argument("--reload-cmd")
     ap.add_argument("--confirm-file")
     ap.add_argument("--confirm-seconds", type=int, default=120)
     ap.add_argument("--poll", type=float, default=1.0)
@@ -105,7 +158,11 @@ def main():
     a = ap.parse_args()
     if a.mode == "apply" and not (a.candidate and a.validate_cmd and a.confirm_file):
         ap.error("apply needs --candidate, --validate-cmd and --confirm-file")
-    sys.exit(apply(a) if a.mode == "apply" else restore(a))
+    if a.mode in ("apply", "restore") and not a.reload_cmd:
+        ap.error("--reload-cmd required")
+    if a.mode == "verify" and not (a.store and a.server):
+        ap.error("verify needs --store and --server")
+    sys.exit({"apply": apply, "restore": restore, "prepare": prepare, "verify": verify}[a.mode](a))
 
 
 if __name__ == "__main__":

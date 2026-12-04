@@ -1,0 +1,572 @@
+{
+ "schema": 1,
+ "checked_on": "2026-12-04",
+ "fidelity": "Pages were read through a summarising fetch tool: 'quote' fields are near-verbatim, not raw page text. Every claim carries its own source and checked_on; there is no global date.",
+ "components": [
+  {
+   "component": "OpenSSH",
+   "latest_version": "10.6p2",
+   "released": "2026-11-05",
+   "claims": {
+    "pq_kex": {
+     "status": "supported-stable",
+     "detail": "mlkem768x25519-sha256 default since 10.0; sntrup761x25519-sha512 also supported (10.3 mentions sntrup761 keying speedup only); WarnWeakCrypto warns on non-PQ KEX",
+     "source": "https://www.openssh.org/releasenotes.html",
+     "quote": "the hybrid post-quantum algorithm mlkem768x25519-sha256 is now used by default for key agreement (10.0)",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "experimental-or-draft",
+     "detail": "ssh-mldsa44-ed25519 composite key; experimental in 10.4 (not default), enabled in 10.6 (name drops @openssh.com). Whether usable as host key: unknown from fetched text",
+     "source": "https://www.openssh.org/releasenotes.html",
+     "quote": "enable hybrid post-quantum ssh-mldsa44-ed25519 signature (10.6)",
+     "checked_on": "2026-12-04"
+    },
+    "pq_user_auth": {
+     "status": "experimental-or-draft",
+     "detail": "same composite key type via ssh-keygen -t mldsa44-ed25519; user auth specifics unknown",
+     "source": "https://www.openssh.org/releasenotes.html",
+     "quote": "ssh-keygen -t mldsa44-ed25519 (10.4, experimental, not enabled by default)",
+     "checked_on": "2026-12-04"
+    },
+    "pq_ca_sig": {
+     "status": "experimental-or-draft",
+     "detail": "allowed as CA signature algorithm in 10.6p2",
+     "source": "https://www.openssh.org/releasenotes.html",
+     "quote": "enable the post-quantum hybrid signature scheme ssh-mldsa44-ed25519 as an allowed CA signature algorithm (10.6p2)",
+     "checked_on": "2026-12-04"
+    },
+    "certificates": {
+     "status": "supported-stable",
+     "detail": "OpenSSH certificates; 10.3/10.6 certificate fixes",
+     "source": "https://www.openssh.org/releasenotes.html",
+     "quote": "sshd now checks key and CA signature types against allowlists early during key parsing (10.6)",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "PQ signatures only a composite with Ed25519, still experimental-era (10.4->10.6); keys from the earlier experimental version must be regenerated",
+    "Ed25519 itself is classical"
+   ],
+   "dependencies": [
+    "unknown from fetched release notes (OpenSSL/libcrypto not stated)"
+   ],
+   "sources": [
+    "https://www.openssh.org/releasenotes.html"
+   ]
+  },
+  {
+   "component": "libssh",
+   "latest_version": "0.12.2 (security release)",
+   "released": "2026-07-28",
+   "claims": {
+    "pq_kex": {
+     "status": "supported-stable",
+     "detail": "0.12.0 (2026-02-10) added hybrid KEX: sntrup761x25519-sha512(+@openssh.com), mlkem768nistp256-sha256, mlkem768x25519-sha256, mlkem1024nistp384-sha384 (OpenSSL 3.5+/libgcrypt only); 0.12.1 fixed mlkem768x25519 size bug (from search summary, not fetched page); 0.12.2 fixes FIPS ML-KEM fallback",
+     "source": "https://www.libssh.org/2026/02/10/libssh-0-12-0-and-0-11-4-security-releases/",
+     "quote": "Add support for hybrid key exchange mechanisms using Quantum Resistant cryptography for all backends.",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "no PQ signature mention found",
+     "source": "https://www.libssh.org/2026/07/28/libssh-0-12-2-security-release/",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "0.12.0 post and features page do not mention certificates",
+     "source": "https://www.libssh.org/features/",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "features page (https://www.libssh.org/features/) lists no PQ KEX (page likely stale)"
+   ],
+   "dependencies": [
+    "OpenSSL 3.5+ or libgcrypt for mlkem1024nistp384"
+   ],
+   "sources": [
+    "https://www.libssh.org/",
+    "https://www.libssh.org/2026/02/10/libssh-0-12-0-and-0-11-4-security-releases/",
+    "https://www.libssh.org/2026/07/28/libssh-0-12-2-security-release/"
+   ]
+  },
+  {
+   "component": "Paramiko",
+   "latest_version": "5.1.0",
+   "released": "2026-10-18 (PyPI page); changelog says 2026-10-17",
+   "claims": {
+    "pq_kex": {
+     "status": "supported-stable",
+     "detail": "mlkem768x25519-sha256 added in 5.0.1 (changelog), auto-enabled when cryptography exposes ML-KEM (OpenSSL 3.5+, AWS-LC, BoringSSL); class paramiko.kex_mlkem.KexMLKEM768X25519. No sntrup mention",
+     "source": "https://raw.githubusercontent.com/paramiko/paramiko/main/sites/www/changelog.rst",
+     "quote": "mlkem768x25519-sha256 hybrid key exchange ... works with OpenSSH 10.0+ (paraphrased by tool)",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "supported-stable",
+     "detail": "client-side cert auth since 2.3.0",
+     "source": "https://raw.githubusercontent.com/paramiko/paramiko/main/sites/www/changelog.rst",
+     "quote": "PKey.load_certificate ... auto-loads cert files such as id_rsa-cert.pub (paraphrased)",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "Changelog read truncated at last 6k chars",
+    "PyPI description has no PQ mention",
+    "server-side cert support unknown"
+   ],
+   "dependencies": [
+    "cryptography (OpenSSL 3.5+/AWS-LC/BoringSSL for ML-KEM)",
+    "bcrypt",
+    "pynacl",
+    "invoke"
+   ],
+   "sources": [
+    "https://pypi.org/project/paramiko/",
+    "https://raw.githubusercontent.com/paramiko/paramiko/main/sites/www/changelog.rst"
+   ]
+  },
+  {
+   "component": "Go Go x/crypto/ssh",
+   "latest_version": "v0.59.0 (page warns may not be latest in module)",
+   "released": "2026-11-11",
+   "claims": {
+    "pq_kex": {
+     "status": "supported-stable",
+     "detail": "mlkem768x25519-sha256 (Go 1.24+); sntrup761 not found",
+     "source": "https://pkg.go.dev/Go x/crypto/ssh",
+     "quote": "KeyExchangeMLKEM768X25519 = \"mlkem768x25519-sha256\" ... supported from Go 1.24.",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "API mentions *mldsa.PublicKey/PrivateKey in NewPublicKey/NewSignerFromKey; wire algorithm names / host-key use not verified",
+     "source": "https://pkg.go.dev/Go x/crypto/ssh",
+     "quote": "NewPublicKey accepts ... an *mldsa.PublicKey",
+     "checked_on": "2026-12-04"
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "same as above",
+     "source": "https://pkg.go.dev/Go x/crypto/ssh",
+     "quote": "NewSignerFromKey ... *mldsa.PrivateKey",
+     "checked_on": "2026-12-04"
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "supported-stable",
+     "detail": "CertChecker, NewCertSigner",
+     "source": "https://pkg.go.dev/Go x/crypto/ssh",
+     "quote": "NewCertSigner returns a Signer that signs with the given Certificate",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "Page read in two chunks via summarizer; ML-DSA support depth unverified"
+   ],
+   "dependencies": [
+    "Go standard library crypto (Go 1.24+ for ML-KEM)"
+   ],
+   "sources": [
+    "https://pkg.go.dev/Go x/crypto/ssh"
+   ]
+  },
+  {
+   "component": "Net::SSH (Ruby)",
+   "latest_version": "8.2.0",
+   "released": "unknown (no date in rubygems API or CHANGES.txt)",
+   "claims": {
+    "pq_kex": {
+     "status": "unknown",
+     "detail": "No mlkem/sntrup/post-quantum mention anywhere in CHANGES.txt; likely not supported but not stated",
+     "source": "https://raw.githubusercontent.com/net-ssh/net-ssh/master/CHANGES.txt",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "CHANGES mentions ssh-ed25519-cert-v01 in 2.9.0 only",
+     "source": "https://raw.githubusercontent.com/net-ssh/net-ssh/master/CHANGES.txt",
+     "quote": "2.9.0 mentions ssh-ed25519-cert-v01@openssh.com (tool paraphrase)",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "Classical KEX (curve25519-sha256 since 6.0.0 beta1)",
+    "8.0.0 uses OpenSSL for Ed25519/X25519"
+   ],
+   "dependencies": [
+    "OpenSSL (Ruby openssl)"
+   ],
+   "sources": [
+    "https://rubygems.org/api/v1/versions/net-ssh/latest.json",
+    "https://raw.githubusercontent.com/net-ssh/net-ssh/master/CHANGES.txt"
+   ]
+  },
+  {
+   "component": "SSHKit (Ruby)",
+   "latest_version": "1.25.1",
+   "released": "2026-07-24",
+   "claims": {
+    "pq_kex": {
+     "status": "unknown",
+     "detail": "Delegates to Net::SSH, so PQ depends on Net::SSH",
+     "source": "https://github.com/capistrano/sshkit/blob/master/README.md",
+     "quote": "SSHKit::Backend::Netssh.config.ssh_options",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    }
+   },
+   "limitations": [
+    "Uses Net::SSH backend, not system ssh; system proxies recommended: 'the system implementations of these things are faster and better' (README), jump via Net::SSH::Proxy::Jump"
+   ],
+   "dependencies": [
+    "net-ssh (dependency page not fetched)"
+   ],
+   "sources": [
+    "https://rubygems.org/gems/sshkit",
+    "https://github.com/capistrano/sshkit/blob/master/README.md"
+   ]
+  },
+  {
+   "component": "Kamal",
+   "latest_version": "2.12.0",
+   "released": "2026-06-18",
+   "claims": {
+    "pq_kex": {
+     "status": "unknown",
+     "detail": "Not stated in fetched sources; Kamal builds on SSHKit/Net::SSH (not verified from docs fetched; README fetch 404)",
+     "source": "https://rubygems.org/gems/kamal",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    }
+   },
+   "limitations": [
+    "Dependency list and ssh delegation not verified"
+   ],
+   "dependencies": [
+    "unknown"
+   ],
+   "sources": [
+    "https://rubygems.org/gems/kamal"
+   ]
+  },
+  {
+   "component": "Capistrano",
+   "latest_version": "3.20.1",
+   "released": "2026-05-16",
+   "claims": {
+    "pq_kex": {
+     "status": "unknown",
+     "detail": "Not stated; depends on SSHKit/Net::SSH (not verified from fetched dependency page)",
+     "source": "https://rubygems.org/gems/capistrano",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    }
+   },
+   "limitations": [],
+   "dependencies": [
+    "unknown"
+   ],
+   "sources": [
+    "https://rubygems.org/gems/capistrano"
+   ]
+  },
+  {
+   "component": "Ansible (ssh connection plugin; paramiko_ssh not fetched)",
+   "latest_version": "unknown",
+   "released": "unknown",
+   "claims": {
+    "pq_kex": {
+     "status": "unknown",
+     "detail": "ssh plugin wraps system ssh, so PQ depends on installed OpenSSH; docs do not mention PQ",
+     "source": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/ssh_connection.html",
+     "quote": "mostly a wrapper to the ssh CLI utility",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    }
+   },
+   "limitations": [
+    "paramiko_ssh plugin docs not fetched; it would inherit Paramiko status"
+   ],
+   "dependencies": [
+    "system ssh binary (default 'ssh' from $PATH)"
+   ],
+   "sources": [
+    "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/ssh_connection.html"
+   ]
+  },
+  {
+   "component": "PuTTY",
+   "latest_version": "0.85",
+   "released": "2026-08-16",
+   "claims": {
+    "pq_kex": {
+     "status": "supported-stable",
+     "detail": "NTRU Prime (sntrup761) since 0.78; ML-KEM since 0.83 (hybrid details/names not in fetched text)",
+     "source": "https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html",
+     "quote": "Support for ML-KEM, the NIST-standardised post-quantum key exchange mechanism. (0.83)",
+     "checked_on": "2026-12-04"
+    },
+    "pq_host_auth": {
+     "status": "unknown",
+     "detail": "no ML-DSA mention",
+     "source": "https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html",
+     "quote": "",
+     "checked_on": "2026-12-04"
+    },
+    "pq_user_auth": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "pq_ca_sig": {
+     "status": "unknown",
+     "detail": "",
+     "source": null,
+     "quote": null,
+     "checked_on": null
+    },
+    "certificates": {
+     "status": "supported-stable",
+     "detail": "OpenSSH certificates since 0.78",
+     "source": "https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html",
+     "quote": "Support for OpenSSH certificates, for both user authentication keys and host keys. (0.78)",
+     "checked_on": "2026-12-04"
+    }
+   },
+   "limitations": [
+    "0.85 is a security fix release (Pageant)"
+   ],
+   "dependencies": [
+    "own crypto implementation (not stated)"
+   ],
+   "sources": [
+    "https://www.chiark.greenend.org.uk/~sgtatham/putty/",
+    "https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html"
+   ]
+  }
+ ],
+ "ietf": [
+  {
+   "doc": "RFC 10042 (draft-ietf-sshm-mlkem-hybrid-kex): ML-KEM hybrid KEX for SSH",
+   "status": "Published RFC, Informational",
+   "date": "2026-08 (last updated 2026-08-31)",
+   "source": "https://datatracker.ietf.org/doc/draft-ietf-sshm-mlkem-hybrid-kex/",
+   "quote": "defines Post-Quantum Traditional (PQ/T) Hybrid key exchange methods based on the quantum-resistant Module-Lattice-Based Key-Encapsulation Mechanism (ML-KEM)"
+  },
+  {
+   "doc": "RFC 9941 (draft-ietf-sshm-ntruprime-ssh): sntrup761x25519-sha512",
+   "status": "Published RFC, Informational; IANA OK to Implement = SHOULD",
+   "date": "2026-04 (last updated 2026-05-20)",
+   "source": "https://datatracker.ietf.org/doc/draft-ietf-sshm-ntruprime-ssh/",
+   "quote": "The method name sntrup761x25519-sha512 was added to the SSH Key Exchange Method Names registry (tool paraphrase)"
+  },
+  {
+   "doc": "draft-josefsson-ntruprime-ssh-03",
+   "status": "Replaced by draft-ietf-sshm-ntruprime-ssh",
+   "date": "2024-08-17",
+   "source": "https://datatracker.ietf.org/doc/draft-josefsson-ntruprime-ssh/",
+   "quote": "Replaced by draft-ietf-sshm-ntruprime-ssh"
+  },
+  {
+   "doc": "draft-ietf-sshm-composite-sigs-01 (Post-Quantum Composite Signatures in SSH; ssh-mldsa44-ed25519, ssh-mldsa87-p384)",
+   "status": "Active WG Internet-Draft (I-D Exists)",
+   "date": "2026-11-17",
+   "source": "https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/",
+   "quote": "WG Document"
+  },
+  {
+   "doc": "draft-sfluhrer-ssh-mldsa-08 (SSH Support of ML-DSA: ssh-mldsa-44/65/87)",
+   "status": "Active individual I-D, not endorsed by IETF",
+   "date": "2026-08-28",
+   "source": "https://datatracker.ietf.org/doc/draft-sfluhrer-ssh-mldsa/",
+   "quote": "specifies ML-DSA-44, -65 and -87 as SSH public key algorithms (tool paraphrase)"
+  },
+  {
+   "doc": "draft-sun-ssh-composite-sigs-03; draft-rpe-ssh-mldsa (-03 per arXiv)",
+   "status": "individual drafts, existence only via search listing, not fetched",
+   "date": "2026-07 (sun-03)",
+   "source": "https://datatracker.ietf.org/doc/draft-sun-ssh-composite-sigs/",
+   "quote": ""
+  }
+ ]
+}

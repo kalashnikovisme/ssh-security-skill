@@ -102,7 +102,8 @@ def check_secrets():
             if rx.search(text):
                 errs.append("%s: secret-looking content (%s)" % (p, rx.pattern[:25]))
         if p.endswith((".md", ".yml", ".yaml", ".json")):
-            for kind, sample in report_lint.scan_text(text):
+            # published documentation URLs (sources of claims) are not infrastructure identifiers
+            for kind, sample in report_lint.scan_text(re.sub(r"https?://[^\s\"')>\]]+", "URL", text)):
                 if kind in ("non-documentation-ip", "non-documentation-ipv6", "real-looking-hostname", "email") and not p.startswith(("CHANGELOG", "LICENSE")):
                     errs.append("%s: %s (%s)" % (p, kind, sample))
     return errs

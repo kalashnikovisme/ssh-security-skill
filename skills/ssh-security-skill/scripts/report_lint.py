@@ -88,6 +88,11 @@ def lint_claims(text):
             out.append(("pass-without-evidence", r))
     if "Security status" not in text or "Operational status" not in text:
         out.append(("status-split-missing", "security status and operational status must be shown separately"))
+    lvl = re.search(r"Enforcement level:\s*(ADVISORY|HOOK_ENFORCED|ISOLATED_ENFORCEMENT)", text)
+    if not lvl:
+        out.append(("enforcement-level-missing", "report must state `Enforcement level: ADVISORY|HOOK_ENFORCED|ISOLATED_ENFORCEMENT` next to the security status"))
+    elif lvl.group(1) != "ISOLATED_ENFORCEMENT" and re.search(r"cannot be bypassed|guaranteed enforcement|enforcement is guaranteed|невозможно обойти", text, re.I):
+        out.append(("enforcement-overclaim", "only ISOLATED_ENFORCEMENT may be described as hard to bypass, and then only within its stated boundary"))
     return out
 
 

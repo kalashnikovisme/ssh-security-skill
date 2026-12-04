@@ -83,6 +83,67 @@ def verdict(origin, installed=None, distro_fixed=None, upstream_installed=None, 
     return "unknown", "insufficient information"
 
 
+def _os_id():
+    try:
+        with open("/etc/os-release") as f:
+            for line in f:
+                if line.startswith("ID="):
+                    return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return None
+
+
+def load_advisories(path=None):
+    import json
+    import os
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "advisories.json")
+    with open(path) as f:
+        return json.load(f)
+
+
+def component_status(role, upstream_version, origin, pkg_version=None, today=None, db=None, os_id=None, max_age_days=30):
+    """Decision for ONE installed component. role: 'server' | 'client'.
+    -> (status, reasons) with status patched | vulnerable | unknown. `patched` needs a COMPLETE and RECENT advisory list;
+    otherwise unknown: a version number above the policy minimum is never enough."""
+    import datetime
+    db = db or load_advisories()
+    why = []
+    if not upstream_version:
+        return "unknown", ["version of the %s is not known" % role]
+    if origin not in ("upstream", "distro"):
+        return "unknown", ["origin of the %s binary (distro package or upstream build) is not proven" % role]
+    hits, unresolved = [], []
+    for e in db.get("entries", []):
+        if not e.get("affects_" + role, True):
+            continue
+        lo, hi = e.get("introduced") or "0", e.get("fixed_upstream")
+        if not hi or compare(upstream_version, lo) < 0 or compare(upstream_version, hi) >= 0:
+            continue
+        fixed = (e.get("distro_fixed") or {}).get(os_id or _os_id())
+        if origin == "distro":
+            if fixed and pkg_version:
+                if compare(pkg_version, fixed) < 0:
+                    hits.append("%s: package %s below distro fix %s" % (e["id"], pkg_version, fixed))
+            else:
+                unresolved.append("%s: distro fix version unknown (check the distro tracker)" % e["id"])
+        else:
+            hits.append("%s: upstream %s below fixed %s" % (e["id"], upstream_version, hi))
+    if hits:
+        return "vulnerable", hits
+    if unresolved:
+        return "unknown", unresolved
+    try:
+        age = (datetime.date.fromisoformat(today) if isinstance(today, str) else (today or datetime.date.today())) - datetime.date.fromisoformat(db.get("checked_on") or "")
+    except (TypeError, ValueError):
+        return "unknown", ["advisory data has no valid checked_on date"]
+    if db.get("coverage") != "complete":
+        return "unknown", ["advisory data does not claim complete coverage: absence of a listed CVE proves nothing"]
+    if age.days > max_age_days or age.days < 0:
+        return "unknown", ["advisory data is %d days old (limit %d) or future-dated: refresh from the official advisories" % (age.days, max_age_days)]
+    return "patched", ["no applicable advisory in complete data checked on %s" % db["checked_on"]]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["verdict", "compare"])

@@ -6,6 +6,7 @@ skill directory), runs the policy tests against every mutant and reports which m
 mutant means a security decision that no test pins down. Exit 1 if the kill ratio is below --min (default 0.90).
 
   python3 tools/mutation_test.py [--min 0.9] [--limit N] [--list-survivors]
+  python3 tools/mutation_test.py --target scripts/operations.py --all-funcs --tests test_enforcement_v3 test_workflow_and_trust   (3.0.0: new modules)
 """
 import argparse
 import ast
@@ -19,6 +20,7 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SKILL = os.path.join(ROOT, "skills", "ssh-security-skill")
 TARGET = "scripts/policy_engine.py"
+ALL_FUNCS = False
 FUNCS = {"role_ok", "pq_safe", "_alg_status", "sym_status", "validate_conn", "validate", "eval_auth", "eval_cert", "eval_connection",
          "eval_offers", "eval_downgrade", "eval_paths", "eval_transport", "validate_exception", "_find_exception", "_public_approved",
          "overall", "_evaluate"}
@@ -36,7 +38,7 @@ class Collector(ast.NodeVisitor):
         self.fn = old
 
     def add(self, n, kind):
-        if self.fn in FUNCS:
+        if ALL_FUNCS or self.fn in FUNCS:
             self.sites.append((n.lineno, n.col_offset, kind))
 
     def visit_Compare(self, n):
@@ -91,11 +93,16 @@ class Mutator(ast.NodeTransformer):
 
 
 def main():
+    global TARGET, ALL_FUNCS
     ap = argparse.ArgumentParser()
     ap.add_argument("--min", type=float, default=0.90)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--list-survivors", action="store_true")
+    ap.add_argument("--target", default=TARGET)
+    ap.add_argument("--all-funcs", action="store_true", help="mutate every function of the target, not only the policy-engine decision functions")
+    ap.add_argument("--tests", nargs="*", default=["test_quantum_strict", "test_fuzz_mutation"])
     a = ap.parse_args()
+    TARGET, ALL_FUNCS = a.target, a.all_funcs
     src = open(os.path.join(SKILL, TARGET)).read()
     tree = ast.parse(src)
     c = Collector(); c.visit(tree)
@@ -111,7 +118,7 @@ def main():
             t = Mutator(site).visit(copy.deepcopy(tree))
             ast.fix_missing_locations(t)
             open(os.path.join(work, TARGET), "w").write(ast.unparse(t))
-            r = subprocess.run([sys.executable, "-m", "unittest", "-q", "-f", "test_quantum_strict", "test_fuzz_mutation"],
+            r = subprocess.run([sys.executable, "-m", "unittest", "-q", "-f"] + a.tests,
                                cwd=os.path.join(ROOT, "tests"), env=env, capture_output=True, text=True, timeout=300)
             if r.returncode != 0:
                 killed += 1
