@@ -146,7 +146,7 @@ class CompatTests(unittest.TestCase):
 
     def test_experimental_and_unknown_are_never_stable(self):
         self.assertFalse(compat.is_stable("ssh-mldsa44-ed25519"))
-        self.assertEqual(compat.classify("ssh-mldsa44-ed25519")["class"], "experimental")
+        self.assertEqual(compat.classify("ssh-mldsa44-ed25519")["class"], "implemented-release")
         self.assertFalse(compat.is_stable("totally-new-alg@vendor.example"))
         self.assertEqual(compat.classify("totally-new-alg@vendor.example")["class"], "unknown")
         self.assertTrue(compat.is_stable("ssh-ed25519"))

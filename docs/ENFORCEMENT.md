@@ -17,9 +17,12 @@ All rules in `SKILL.md` section 0: never read keys/secrets, show command cards, 
 | Validate before apply, backup, auto-rollback, dry-run default | `rollback_guard.py` | `test_report_and_rollback.py` |
 | Reports free of keys/fingerprints/tokens/real IPs/hostnames | `report_lint.py` | same |
 | Backport-aware vulnerability verdict | `advisory.py` | `test_state_and_policy.py` |
+| quantum-strict decisions: per-component classification, fallback/downgrade, access paths, exceptions (scope, expiry, compensating measures), UNKNOWN without evidence, security vs. operational status | `policy_engine.py` + `data/algorithms.json` | `test_quantum_strict.py`, `integration/test_pq_sshd.py` (real sshd, ML-KEM + ML-DSA hybrid) |
+| Never reuse an existing ControlMaster session; classical algorithms cannot be appended or host verification disabled from the command line | `negotiated.py`, `safety_gate.py` | same |
+| Reports: complete matrix, no "fully protected" next to a non-PASS row | `report_lint.py` | same |
 | Scripts have no network, telemetry, eval/exec or `shell=True` | static checks | `test_skill_invariants.py` |
 
-These protect you only if the agent actually routes commands through them.
+These protect you only if the agent actually routes commands through them. The policy engine evaluates evidence the agent supplies; it cannot inspect a real server itself, and a hook can be disabled or bypassed by actions outside its matcher. No guaranteed enforcement is claimed.
 
 ## Layer 3: enforcement by the environment (recommended)
 

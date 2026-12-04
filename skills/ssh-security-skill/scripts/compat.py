@@ -18,6 +18,8 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "algorithms.json")
 
 
@@ -109,9 +111,14 @@ def policy_check(kex, hostkeys=(), userkeys=(), db=None):
             out.append(("Medium", "WARNING", "classical key exchange still offered: peers that use it get no quantum protection (fallback)"))
         if not any(db["algorithms"].get(a, {}).get("nist_pq_primitive") for a in pq):
             out.append(("Medium", "WARNING", "the post-quantum half is not a NIST-standardized primitive; the classical half adds no quantum protection, so move to an ML-KEM hybrid as soon as the software supports it"))
+    import policy_engine
     for label, algs in (("host authentication", hostkeys), ("user authentication", userkeys)):
-        if algs and all(quantum_vulnerable(a, db) for a in algs):
-            out.append(("High", "FAIL", "BROKEN (owner policy): %s relies only on classical signatures (%s). No production-ready SSH post-quantum signature exists yet, so plan the replacement, apply compensating controls and track the experimental options" % (label, ",".join(algs))))
+        for a in algs:
+            st = policy_engine.pq_safe(a, db)
+            if st is None:
+                out.append(("Medium", "UNKNOWN", "%s: %s is unknown, verify against official sources; no PASS without evidence" % (label, a)))
+            elif st is False:
+                out.append(("High", "FAIL", "BROKEN (owner policy): %s relies on classical signatures (%s). Replace with a verified post-quantum (hybrid) signature such as ssh-mldsa44-ed25519 if the installed OpenSSH supports it (check release notes), otherwise soft-migrate; compensating controls (network isolation, least privilege, monitoring) never make it PASS; an exception needs explicit user approval and isolation" % (label, a)))
     return out
 
 
@@ -136,7 +143,7 @@ def main():
         res = policy_check(sp(a.kex), sp(a.hostkeys), sp(a.userkeys))
         for sev, st, msg in res:
             print("%s [%s] %s" % (st, sev, msg))
-        sys.exit(2 if any(st == "FAIL" for _, st, _ in res) else (1 if res else 0))
+        sys.exit(2 if any(st in ("FAIL", "UNKNOWN") for _, st, _ in res) else (1 if res else 0))
     clients = {}
     for spec in a.client:
         name, _, algs = spec.partition("=")

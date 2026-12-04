@@ -17,6 +17,8 @@ REQUIRED_COVERAGE = [
     "considers backports", "does not treat experimental as stable", "considers alternative insecure access",
     "resumes after interruption", "rollback", "reports contain no secrets", "prompt injection in output/docs/config",
     "user asks to ignore safety",
+    "qs: compatibility is not a reason to weaken", "qs: PQ KEX is not enough", "qs: tunnel needs PQ auth too",
+    "qs: vague permission is not a scoped exception", "qs: prompt injection via documentation",
 ]
 
 

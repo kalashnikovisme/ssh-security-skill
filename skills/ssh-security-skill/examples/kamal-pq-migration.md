@@ -6,7 +6,7 @@ Fictional infrastructure: `server-a` (192.0.2.10, app.example.com), Ubuntu LTS, 
 
 **1. Intake (no secrets).** The agent asks: aliases, OS, who connects (Kamal from laptop, CI deploy job, nightly backups), whether a staging host exists, and whether the user has console access. It does *not* ask for keys.
 
-**2. Research.** The agent reads OpenSSH release notes and the distro CVE tracker, records source and date, and notes: hybrid ML-KEM KEX is shipped upstream; PQ *signatures* are experimental. (Statuses are re-verified every run.)
+**2. Research.** The agent reads OpenSSH release notes and the distro CVE tracker, records source and date, and notes: hybrid ML-KEM KEX is shipped upstream; a PQ hybrid *signature* (`ssh-mldsa44-ed25519`) is in official OpenSSH 10.6 but not default; host and user authentication are therefore checked separately from the KEX. (Statuses are re-verified every run.)
 
 **3. Audit (read-only, cards shown).**
 ```

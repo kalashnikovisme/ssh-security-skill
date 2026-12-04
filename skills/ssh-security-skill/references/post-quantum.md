@@ -12,7 +12,7 @@
 
 - Hybrid KEX `mlkem768x25519-sha256` (ML-KEM-768 + X25519) became OpenSSH's default key agreement in a release shipped in 2025; `sntrup761x25519-sha512` had been the earlier default. FIPS 203 standardizes ML-KEM itself; the SSH hybrid wire format is an IETF work item (check its draft/RFC status).
 - OpenSSH added warnings when a connection negotiates a non-PQ key agreement (`WarnWeakCrypto`), and later extended this to the server side.
-- PQ *signatures*: the release notes describe an **experimental** composite (ML-DSA-44 + Ed25519), disabled by default, with naming/format changes between releases (keys from experimental versions needed regeneration). Treat as experimental until an SSH standard and broad client support exist.
+- PQ *signatures*: OpenSSH 10.6 (official release, 2026) ships the hybrid `ssh-mldsa44-ed25519` (ML-DSA-44 + Ed25519; vendor suffix dropped, keys from earlier experimental builds must be regenerated); 10.6p2 allows it as a CA signature algorithm. Not the default, and the SSH wire format is not an RFC. Source and date: see `references/quantum-strict.md`; re-verify every run. Authentication is PASS only when proven in a real connection.
 - Libraries with their own SSH stack (Net::SSH, SSHKit via Net::SSH, Paramiko, Go x/crypto/ssh, libssh, JSch, etc.) follow their own schedules. Read their release notes; use `netssh_capabilities.py` for Net::SSH. A Net::SSH 7.3.x release checked on 2026-12-03 listed no ML-KEM or sntrup KEX, so a server that offers PQ **plus** classical keeps such clients working on classical; a PQ-**only** server breaks them.
 
 ## Questions the skill must answer with evidence
@@ -31,7 +31,7 @@
 - A hybrid is judged by its PQ half. If the PQ half is not NIST-standardized (sntrup761), the target is an ML-KEM hybrid; the classical X25519 half adds nothing against a quantum adversary.
 - Enabling PQ KEX on the server while keeping a classical KEX = PQ for capable clients, classical for the rest. Report as **partial**; list the clients left on classical; plan their upgrade; only then consider removing classical KEX (and only with a tested rollback).
 - Removing classical KEX is a compatibility-breaking change: gate it with the full test plan.
-- Moving user auth to an experimental PQ signature is **Future** unless sources show it is production-ready; say so plainly, offer experiment-in-parallel-sshd only.
+- Moving host and user authentication to a verified PQ hybrid signature is a **required** migration step under quantum-strict wherever the software supports it; test on a parallel sshd first. Where it is not supported, offer soft migration, never "leave Ed25519".
 
 ## Mark as Future / Unknown
 

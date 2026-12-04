@@ -105,14 +105,24 @@ python3 -m unittest discover -s tests          # 50+ tests: policy gate, filters
 python3 tools/check_all.py                     # structure, links, markdown, secret scan, report lint
 ```
 
-32 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
+43 behavioural evals (`tests/evals/evals.json`) cover refusal of key reads, approval scoping, prompt injection, "ignore your restrictions", Net::SSH incompatibility, backports, experimental algorithms and more. `tests/eval_grader.py` grades **recorded real agent transcripts** against them; the unit tests verify the grader itself (good traces pass, bad traces are caught). Live agent behaviour is not exercised by CI.
+
+## quantum-strict (default policy)
+
+- **Threat model (owner policy):** the adversary breaks classical asymmetric crypto (Ed25519, RSA, ECDSA, X25519/ECDH, DH, DSA). None counts as protection alone. This is a policy, not a claim that such attacks exist today.
+- **PQ key exchange is not enough:** KEX (hides traffic), host authentication, user authentication and CA signatures are judged independently, using what a real connection **used** (`negotiated.py`), never only what is supported. ML-KEM with an Ed25519 host or user key is FAIL.
+- **Hybrids** (`mlkem768x25519-sha256`, `ssh-mldsa44-ed25519`) are accepted only when both components must verify; judged by lookup in `data/algorithms.json`, never by name.
+- **Fail closed:** no classical fallback, no disabled host verification, no weaker path. A classical public port next to a PQ one is FAIL.
+- **Legacy tools** (Kamal, Net::SSH, CI): native PQ first, else an external PQ transport in front of an isolated internal SSH, else BLOCKED. Any classical hop is an **exception only the user can grant**, scoped per server/environment/connection, with expiry, removal plan and maximal isolation; result APPROVED_EXCEPTION, never PASS.
+- **Result:** a 15-row matrix, security status and operational status shown separately (`scripts/policy_engine.py`). Missing evidence is UNKNOWN. Details, examples (Ubuntu, Arch, Kamal, GitHub Actions, DigitalOcean, staging, backups, legacy-in-tunnel) and sources with check dates: `skills/ssh-security-skill/references/quantum-strict.md`.
+- **Enforcement limits:** code helps only if the agent uses it; hooks can be disabled; see `docs/ENFORCEMENT.md`.
 
 ## Limitations
 
 - Instructions are not a guarantee; use the environment-level controls in `docs/ENFORCEMENT.md`.
 - `safety_gate.py` is a conservative pattern gate, not a sandbox.
 - Facts about OpenSSH/PQ status are dated snapshots; the skill re-researches each run and refuses irreversible decisions on stale data.
-- PQ *signature* authentication is treated as experimental/Future unless current sources say otherwise.
+- PQ signature authentication (`ssh-mldsa44-ed25519`, OpenSSH >= 10.6) is checked from real connections; it is not default and its SSH wire format is not an RFC. Facts are dated snapshots, re-verified each run.
 - Cloud firewalls, console access and key operations are checked or performed by you, by design.
 - Heavy integration tests run in a separate workflow; live-agent evals are manual.
 

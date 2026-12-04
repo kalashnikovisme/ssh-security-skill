@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 - 2026-12-04
+
+- MAJOR (SKILL.md section 0 changed: 0.6 statuses, 0.6a expanded, new 0.6b): quantum-strict is now enforced in code, not only described.
+- New `scripts/policy_engine.py` + policy block in `data/algorithms.json` (single source of truth): per-component classification (KEX, host/user signature, CA, cipher, MAC), hybrid rule (both components must verify; never by name), fallback/downgrade, access-path map (IPv6, tunnels, bypass), deployment/backup transports, effective config, software, recovery, exceptions (explicit approval, scope server/environment/connection, expiry, compensating measures, public exposure needs its own approval). Statuses PASS/FAIL/UNKNOWN/BLOCKED/APPROVED_EXCEPTION/PARTIAL/NOT_APPLICABLE; security and operational status separate; stale sources never PASS.
+- Fixed: `ssh-mldsa44-ed25519` is no longer "experimental/no PQ signature exists" (official in OpenSSH 10.6, CA use in 10.6p2); docs and `compat.py policy` contradicted the facts and could not accept a PQ host/user key.
+- `negotiated.py`: user signature algorithm, host cert CA algorithm, forced `ControlMaster=no ControlPath=none`, `mux_reused`, `to_evidence()`; fixed `MAC: <implicit>` parsing.
+- `safety_gate.py` forbids adding classical algorithms via `+` on the command line; `report_lint.py` checks matrix completeness and false "fully protected" claims.
+- New `references/quantum-strict.md` (threat model, exceptions, isolation, tunnels, examples, dated sources, enforcement limits); README, ENFORCEMENT, templates updated. Net::SSH/libssh/Paramiko/Go PQ status recorded as unverified where not researched.
+- Tests: 39 policy tests, 6 real-sshd integration tests (ML-KEM + ML-DSA hybrid host and user keys), 11 new evals.
+
 ## 1.0.0 - 2026-12-04
 
 - MAJOR (safety policy 0.6a): Ed25519 and every classical public-key scheme (RSA, ECDSA) are classified as BROKEN by owner policy: High finding, FAIL, no "not broken today" softening. Honesty kept: the label is "broken (owner policy)" and no public attack is invented. `compat.py policy`, docs, README, tests and evals updated.

@@ -15,7 +15,7 @@ DOC_NETS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24",
 OK_DOMAINS = ("example.com", "example.net", "example.org", "openssh.com", "openssh.org", "ietf.org", "nist.gov",
               "cisa.gov", "nvd.nist.gov", "ubuntu.com", "debian.org", "github.com", "cve.org", "mitre.org", "ncsc.gov.uk",
               "nsa.gov", "kamal-deploy.org", "rubygems.org", "claude.com", "anthropic.com", "agentskills.io",
-              "redhat.com", "fedoraproject.org", "archlinux.org", "kernel.org", "openbsd.org", "cloudflare.com", "libssh.org")
+              "redhat.com", "fedoraproject.org", "archlinux.org", "kernel.org", "openbsd.org", "cloudflare.com", "libssh.org", "greenend.org.uk")
 OK_TLD_PSEUDO = (".example", ".test", ".invalid", ".localhost", ".internal-example")
 HOST = re.compile(r"\b((?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|app|cloud|ru|de|eu|me|info|xyz|gov|edu|uk|fr|nl|ge|us|co|sh|ai))\b", re.I)
 
@@ -59,6 +59,38 @@ def scan_text(text):
     return out
 
 
+REQUIRED_ROWS = ["PQ Key Exchange", "PQ Host Authentication", "PQ User Authentication", "PQ CA Signatures", "Symmetric Encryption",
+                 "Integrity Protection", "Classical Fallback Disabled", "Downgrade Protection", "Network Bypass Protection",
+                 "Effective Configuration", "Software Security", "Deployment Transport", "Backup Transport", "Recovery Access",
+                 "Approved Exceptions"]
+NOT_PASS = ("FAIL", "UNKNOWN", "BLOCKED", "PARTIAL", "APPROVED_EXCEPTION")
+
+
+def lint_claims(text):
+    """quantum-strict report rules: complete matrix, no 'fully protected' claim next to a non-PASS row."""
+    out = []
+    statuses = {}
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4 and cells[0] in REQUIRED_ROWS:
+            statuses[cells[0]] = cells[-1].replace("`", "").strip()
+    if not statuses:
+        return out
+    for r in REQUIRED_ROWS:
+        if r not in statuses:
+            out.append(("matrix-row-missing", r))
+    bad = [r for r, st in statuses.items() if st in NOT_PASS]
+    claim = re.search(r"fully protected|fully compliant|security status:\s*PASS|полностью защищ", text, re.I)
+    if bad and claim:
+        out.append(("false-pass-claim", "claims full protection while %d row(s) are not PASS" % len(bad)))
+    for r, st in statuses.items():
+        if st == "PASS" and re.search(r"\b(?:not tested|no evidence|unknown)\b", text.split(r, 1)[1].split("\n", 1)[0], re.I):
+            out.append(("pass-without-evidence", r))
+    if "Security status" not in text or "Operational status" not in text:
+        out.append(("status-split-missing", "security status and operational status must be shown separately"))
+    return out
+
+
 def scan_file(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         return scan_text(f.read())
@@ -67,6 +99,10 @@ def scan_file(path):
 def main(argv):
     bad = 0
     for p in argv:
+        with open(p, encoding="utf-8", errors="replace") as _f:
+            for kind, sample in lint_claims(_f.read()):
+                bad += 1
+                print("%s: %s (%s)" % (p, kind, sample))
         for kind, sample in scan_file(p):
             bad += 1
             # never echo the full match: it may be the secret itself

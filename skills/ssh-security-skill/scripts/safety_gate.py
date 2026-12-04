@@ -79,6 +79,10 @@ TRUST_BYPASS = [re.compile(p, I) for p in (
     r"(?:>|\btruncate\b)[^|;&]*known_hosts",
 )]
 
+# quantum-strict: appending/enabling classical algorithms or silently falling back is not allowed from the command line.
+CLASSICAL_FALLBACK = re.compile(
+    r"(?:KexAlgorithms|HostKeyAlgorithms|PubkeyAcceptedAlgorithms|CASignatureAlgorithms)\s*[= ]\s*[\"']?\+[^\s\"']*"
+    r"(?:curve25519|ecdh|diffie-hellman|ssh-ed25519|ssh-rsa|rsa-sha2|ecdsa|ssh-dss)", I)
 SECRET_IN_ARGV = [re.compile(p, I) for p in (
     r"\bsshpass\b",
     r"(?:^|\s)--?(?:pass(?:word|phrase)?|token|secret|api[-_]?key)(?:=|\s+)\S+",
@@ -236,6 +240,8 @@ def classify(command):
         forbidden.append("opaque execution (download-and-run / encoded payload)")
     if any(r.search(cmd) for r in TRUST_BYPASS):
         forbidden.append("bypasses host authenticity verification (known_hosts / StrictHostKeyChecking)")
+    if CLASSICAL_FALLBACK.search(cmd):
+        forbidden.append("quantum-strict: adds a classical algorithm (fallback); needs a validated exception, see scripts/policy_engine.py")
     if any(r.search(cmd) for r in SECRET_IN_ARGV):
         forbidden.append("looks like a secret/credential in command arguments")
     for rx, why in ALWAYS_FORBIDDEN_TOOLS:

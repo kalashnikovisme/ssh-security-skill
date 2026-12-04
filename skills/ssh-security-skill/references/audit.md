@@ -26,7 +26,7 @@ Fast path: `python3 scripts/probe.py plan client|server` shows the commands, the
 | Config validity | `sudo sshd -t` | Exit status only. |
 | **Negotiated** algorithms | `python3 scripts/negotiated.py --dest <alias> [--ssh-config FILE]` | Supported != used. Compare to the server list and to the library's own table. |
 | Fallback | `python3 scripts/compat.py check --server-kex ... --client name=... [--require-pq]` | Any remaining classical KEX = downgrade-capable path. |
-| Maturity labels | `python3 scripts/compat.py classify <names>` | experimental/unknown are never "stable". |
+| Maturity labels | `python3 scripts/compat.py classify <names>` | experimental/unknown are never "stable". For the quantum-strict decision use `python3 scripts/policy_engine.py` and `references/quantum-strict.md`. |
 
 Apply the owner policy (SKILL.md 0.6a): `python3 scripts/compat.py policy --kex <server kex list> --hostkeys <types> --userkeys <types>`; classical X25519/Ed25519/RSA/ECDSA are never reported as "protected".
 

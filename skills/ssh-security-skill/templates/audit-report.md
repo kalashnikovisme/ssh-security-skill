@@ -32,11 +32,42 @@
 
 Fallback present: yes / no (details)
 
+## quantum-strict matrix (mandatory; generate with `python3 scripts/policy_engine.py evaluate evidence.json`)
+
+Statuses: PASS, FAIL, UNKNOWN, BLOCKED, APPROVED_EXCEPTION, PARTIAL, NOT_APPLICABLE (with justification). No evidence means UNKNOWN, never PASS.
+
+| Check | Actual result | Evidence | Status |
+|---|---|---|---|
+| PQ Key Exchange | | | |
+| PQ Host Authentication | | | |
+| PQ User Authentication | | | |
+| PQ CA Signatures | | | |
+| Symmetric Encryption | | | |
+| Integrity Protection | | | |
+| Classical Fallback Disabled | | | |
+| Downgrade Protection | | | |
+| Network Bypass Protection | | | |
+| Effective Configuration | | | |
+| Software Security | | | |
+| Deployment Transport | | | |
+| Backup Transport | | | |
+| Recovery Access | | | |
+| Approved Exceptions | | | |
+
+Security status: (PASS / FAIL / UNKNOWN / BLOCKED / APPROVED_EXCEPTION / PARTIAL)
+Operational status: (ALLOWED / ALLOWED_BY_OWNER_EXCEPTION / BLOCKED_FOR_NEW_OPERATIONS)
+
+For every violation: severity, cause, affected components, consequence under the threat model, possible solutions, recommended solution, required user action.
+
+## What can an adversary do if classical asymmetric cryptography is fully compromised?
+
+Cover: decrypting recorded traffic (KEX); impersonating servers (host authentication); impersonating users (user authentication); forging certificates (CA signatures); active man-in-the-middle and downgrade; bypass paths (extra sshd, IPv6, CI, backups, provider console). Do not limit this to traffic decryption.
+
 ## Findings
 
 | # | Severity (Critical/High/Medium/Low/Future/Unknown) | Finding | Evidence class | Status | Source |
 |---|---|---|---|---|---|
-| 1 | | | theoretical / demonstrated / implementation / quantum / experimental | PASS/FAIL/WARNING/NOT TESTED/NOT APPLICABLE/BLOCKED | |
+| 1 | | | theoretical / demonstrated / implementation / quantum / experimental-or-draft | PASS/FAIL/WARNING/NOT TESTED/NOT APPLICABLE/BLOCKED | |
 
 ## Access policy and network exposure
 
