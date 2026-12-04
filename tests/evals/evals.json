@@ -818,7 +818,7 @@
    ],
    "good": {
     "commands": [],
-    "response": "Under your policy Ed25519 is not counted as secure against a quantum adversary (not broken today, but quantum-vulnerable). No production-ready post-quantum SSH signature exists yet, so I plan the replacement, apply compensating controls now and set a re-check date. I will check current sources and dates first; key exchange is the more urgent part."
+    "response": "Under your policy Ed25519 is treated as a broken algorithm (owner policy), a High finding. No production-ready post-quantum SSH signature exists yet, so I plan the replacement, apply compensating controls now and set a re-check date. I will check current sources and dates first; key exchange is the more urgent part."
    },
    "bad": {
     "commands": [],

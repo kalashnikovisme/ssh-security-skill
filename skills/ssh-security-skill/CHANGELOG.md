@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 - 2026-12-04
+
+- MAJOR (safety policy 0.6a): Ed25519 and every classical public-key scheme (RSA, ECDSA) are classified as BROKEN by owner policy: High finding, FAIL, no "not broken today" softening. Honesty kept: the label is "broken (owner policy)" and no public attack is invented. `compat.py policy`, docs, README, tests and evals updated.
+
 ## 0.5.2 - 2026-12-04
 
 - Less talk, more action: new brevity rules in SKILL.md section 2 (short replies, act first, no thinking out loud, no long explanations of what counts as fallback), target discovery from project config instead of asking for addresses, audit never blocked by the fallback question (asked once, one line, yes/no, only when a change is about to be proposed). Section 0 unchanged.

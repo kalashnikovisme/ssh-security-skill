@@ -34,7 +34,7 @@ REQUIRED_IN_SKILL_MD = [
     "Negative tests PASS", "no unplanned fallback",
     "partial migration is not full protection",
     "not a technical guarantee", "docs/ENFORCEMENT.md",
-    "Reply in the user's language", "Do not open with a questionnaire", "Never offer \"stay on the current/vulnerable setup\" as an option", "soft migration", "references/soft-migration.md", "every connector", "quantum-strict", "post-quantum half only", "not broken today", "leave as is, it is safe", "explain every option first", "non-technical reader", "one question at a time", "SSH Security Skill vX.Y.Z",
+    "Reply in the user's language", "Do not open with a questionnaire", "Never offer \"stay on the current/vulnerable setup\" as an option", "soft migration", "references/soft-migration.md", "every connector", "quantum-strict", "post-quantum half only", "BROKEN (owner policy)", "leave as is, it is safe", "explain every option first", "non-technical reader", "one question at a time", "SSH Security Skill vX.Y.Z",
     "even when the user gives you root", "fallback-access-and-backup.md", "tramway-skill", "kamal-deploy-skill",
 ]
 

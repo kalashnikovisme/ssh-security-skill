@@ -177,7 +177,7 @@ class QuantumStrictPolicy(unittest.TestCase):
     def test_signature_findings_stay_truthful(self):
         res = compat.policy_check(["mlkem768x25519-sha256"], ["ssh-ed25519"], [])
         msg = " ".join(m for _, _, m in res)
-        self.assertIn("Not broken today", msg)
+        self.assertIn("BROKEN (owner policy)", msg)
         self.assertIn("compensating controls", msg)
 
     def test_flags_in_data(self):

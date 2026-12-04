@@ -4,7 +4,7 @@ Do not hard-code "good lists". Re-check against `references/official-sources.md`
 
 ## Policy lens: quantum-strict (default, SKILL.md 0.6a)
 
-Every algorithm carries `quantum_vulnerable` and `nist_pq_primitive` flags in `data/algorithms.json`. Classical = not protection against a quantum adversary (not "broken today"). Run `python3 scripts/compat.py policy --kex <list> --hostkeys <list> --userkeys <list>` and report its findings.
+Every algorithm carries `quantum_vulnerable` and `nist_pq_primitive` flags in `data/algorithms.json`. Classical = not protection against a quantum adversary (treated as BROKEN under the owner policy; label it "broken (owner policy)", do not invent a public attack). Run `python3 scripts/compat.py policy --kex <list> --hostkeys <list> --userkeys <list>` and report its findings.
 
 ## Layers (assess each separately)
 

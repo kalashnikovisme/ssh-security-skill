@@ -96,8 +96,8 @@ def quantum_vulnerable(name, db=None):
 
 def policy_check(kex, hostkeys=(), userkeys=(), db=None):
     """Owner policy 'quantum-strict': Ed25519, RSA, ECDSA and classical key exchange (X25519, ECDH, DH)
-    are NOT counted as protection against a quantum adversary. Not 'broken today', but not acceptable
-    as the long-term answer. A hybrid is judged by its post-quantum half only.
+    are NOT counted as protection against a quantum adversary. Treated as BROKEN (owner policy), not acceptable
+    as protection. A hybrid is judged by its post-quantum half only.
     Returns [(severity, status, message)]."""
     db = db or load_db()
     out = []
@@ -111,7 +111,7 @@ def policy_check(kex, hostkeys=(), userkeys=(), db=None):
             out.append(("Medium", "WARNING", "the post-quantum half is not a NIST-standardized primitive; the classical half adds no quantum protection, so move to an ML-KEM hybrid as soon as the software supports it"))
     for label, algs in (("host authentication", hostkeys), ("user authentication", userkeys)):
         if algs and all(quantum_vulnerable(a, db) for a in algs):
-            out.append(("High", "FAIL", "%s relies only on quantum-vulnerable signatures (%s). Not broken today; an attacker would need a quantum computer at the moment of connecting. No production-ready SSH post-quantum signature exists yet, so use compensating controls and track the experimental options" % (label, ",".join(algs))))
+            out.append(("High", "FAIL", "BROKEN (owner policy): %s relies only on classical signatures (%s). No production-ready SSH post-quantum signature exists yet, so plan the replacement, apply compensating controls and track the experimental options" % (label, ",".join(algs))))
     return out
 
 

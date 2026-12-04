@@ -8,7 +8,7 @@ It does not just hand out advice. It walks you through research of the current s
 
 ## Default security policy: quantum-strict
 
-The skill does **not** count Ed25519, RSA, ECDSA or classical key exchange (X25519, ECDH, DH) as protection against a quantum adversary. They are reported as findings (not "broken today", but not acceptable long-term), a hybrid key exchange is judged by its post-quantum half only, and "leave as is, it is safe" is never an end state. Where no mature fix exists yet (post-quantum SSH signatures) it plans compensating controls and re-checks. See `SKILL.md` section 0.6a.
+The skill does **not** count Ed25519, RSA, ECDSA or classical key exchange (X25519, ECDH, DH) as protection against a quantum adversary. They are reported as findings (treated as **broken** by owner policy), a hybrid key exchange is judged by its post-quantum half only, and "leave as is, it is safe" is never an end state. Where no mature fix exists yet (post-quantum SSH signatures) it plans compensating controls and re-checks. See `SKILL.md` section 0.6a.
 
 ## Soft migration (default upgrade path)
 
