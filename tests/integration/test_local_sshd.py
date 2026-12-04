@@ -83,9 +83,9 @@ class LocalSshd(unittest.TestCase):
         facts = negotiated.run("server-a", self.client_cfg)
         out = negotiated.render(facts)
         self.assertEqual(facts["outcome"], "authenticated", out)
-        self.assertEqual(facts["auth_method"], "publickey")
+        self.assertEqual(facts["auth_final_method"], "publickey")
         self.assertIn("kex", facts)
-        self.assertEqual(facts["server_host_key_type"], "ssh-ed25519")
+        self.assertEqual(facts["host_key_algorithm"], "ssh-ed25519")
         for leaked in ("SHA256:", "127.0.0.1", self.d, "userkey", "hostkey"):
             self.assertNotIn(leaked, out)
 

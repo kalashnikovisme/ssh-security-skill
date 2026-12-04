@@ -38,11 +38,21 @@ def main():
         if r.verdict == "forbidden":
             decision("deny", "; ".join(r.reasons))
         elif r.verdict == "needs_approval":
-            decision("ask", "; ".join(r.reasons))
+            # Workflow enforcement is active when the USER sets these in settings.json "env" (an agent cannot change the hook's env).
+            store, state, server = (os.environ.get("SSH_SECURITY_" + k) for k in ("STORE", "STATE", "SERVER"))
+            if store and state and server:
+                import workflow_gate
+                code, cls, why = workflow_gate.check(inp.get("command", ""), store, state, server)
+                if code != 0:
+                    decision("deny", "workflow gate [%s]: %s" % (cls, "; ".join(why)))
+                    return
+                decision("ask", "workflow gate passed [%s]; confirm: %s" % (cls, "; ".join(why)))
+            else:
+                decision("ask", "; ".join(r.reasons) + " (workflow gate NOT configured: policy/approval are not enforced for this command)")
     elif tool in ("Read", "Edit", "Write", "NotebookEdit", "MultiEdit", "Grep", "Glob"):
         for key in ("file_path", "path", "notebook_path", "pattern"):
             v = inp.get(key)
-            if v and safety_gate.classify_path(v).verdict == "forbidden":
+            if v and safety_gate.classify_path(v, write=tool in ("Edit", "Write", "NotebookEdit", "MultiEdit")).verdict == "forbidden":
                 decision("deny", "secret-bearing path (%s)" % key)
                 return
 

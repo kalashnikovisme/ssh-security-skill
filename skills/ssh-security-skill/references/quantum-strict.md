@@ -16,12 +16,15 @@ Hybrid rule: acceptable only if the construction stays secure when the classical
 
 ## 3. Verification (what counts as evidence)
 
-- Negotiated, not supported: `python3 scripts/negotiated.py --dest <alias>` reports KEX, host signature, user signature algorithm, CA algorithm (certificates), cipher, MAC, outcome, `mux_reused`. It always forces `ControlMaster=no ControlPath=none`, so an existing classical master is never reused; `mux_reused: True` makes the result UNKNOWN.
+- Negotiated, not supported: `python3 scripts/negotiated.py --dest <alias>` reports KEX, host signature, every authentication stage with the signature algorithm actually PERFORMED (`sign_and_send_pubkey: signing using ...`), ciphers/MACs of BOTH directions, final result, certificate presence. Only the client's stderr diagnostics are parsed (remote stdout, banners and MOTD are untrusted; duplicated diagnostics = conflict = UNKNOWN); `ssh` exit status must be 0; ProxyJump/ProxyCommand hops are reported as unproven. It always forces `ControlMaster=no ControlPath=none`, so an existing classical master is never reused; `mux_reused: True` makes the result UNKNOWN.
 - `Authentication succeeded (publickey)` proves a method, not an algorithm. No algorithm proof means UNKNOWN.
 - Effective configuration with `Include`, `Match`, the actual user and client (`sshd -T -C user=...` and `ssh -G`, through `output_filter.py`).
 - Running binary equals the verified one (process executable path and version of the running process, not just the installed package).
 - Offered lists on both sides: any classical algorithm still offered is a fallback (FAIL).
-- Evidence JSON for the engine: see `tests/test_quantum_strict.py` `good()`; run `python3 scripts/policy_engine.py evaluate evidence.json`.
+- Evidence comes from COLLECTORS, never from JSON the agent writes: `python3 scripts/evidence.py collect-connection --store .ssh-security --server <alias> --dest <ssh-alias>` (also `collect-client`, `collect-sshd`, `collect-listeners`, `collect-software`, `collect-measures`, `collect-cert-ca`), then `python3 scripts/policy_engine.py evaluate-store --store .ssh-security --server <alias>`. `policy_engine.py evaluate FILE.json` is for inspection only: hand-written JSON is UNVERIFIED and can never produce PASS.
+- User statements (recovery access, other paths such as VPN/consoles, firewall review, environment, "no classical fallback in the runner", monitoring) are a separate category: `consent.py grant attest ...` typed by the human. Report them as "user-confirmed", never as "verified".
+- Exceptions: draft the exception file (algorithm, server, service, environment, access path, operations, expiry, reason, risk assessment, removal plan), then ask the user to run `consent.py grant exception --file ...` (and `grant decline --measure M` once PER measure they refuse, `grant public` for public availability). Never write `approved_by_user`, `approval_quote` or `declined_confirmed` yourself: the engine ignores them.
+- Before a state-changing command: `python3 scripts/workflow_gate.py check --server <alias> -- <command>` (or the hook does it for you when `SSH_SECURITY_*` is set). Exit 0 only when allowed; 10 = something is missing; 20 = denied.
 
 ## 4. Statuses
 

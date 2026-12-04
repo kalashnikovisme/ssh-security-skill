@@ -69,8 +69,8 @@ class NegotiatedTests(unittest.TestCase):
     def test_extracts_negotiated_not_offered(self):
         f = negotiated.parse(DEBUG)
         self.assertEqual(f["kex"], "mlkem768x25519-sha256")
-        self.assertEqual(f["server_host_key_type"], "ssh-ed25519")
-        self.assertEqual(f["auth_method"], "publickey")
+        self.assertEqual(f["host_key_algorithm"], "ssh-ed25519")
+        self.assertEqual(f["auth_final_method"], "publickey")
         self.assertEqual(f["outcome"], "authenticated")
         self.assertIn("OpenSSH_9.6p1", f["remote_software"])
 

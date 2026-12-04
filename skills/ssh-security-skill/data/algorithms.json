@@ -1,462 +1,701 @@
 {
-  "_note": "Maturity labels are a starting point, NOT a source of truth. Re-verify against official-sources.md before every recommendation. Unknown algorithms are classed 'unknown', never 'stable'.",
-  "_reviewed": "2026-12-04",
-  "algorithms": {
-    "curve25519-sha256": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RFC 8731; classical ECDH, vulnerable to a future CRQC",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "curve25519-sha256@libssh.org": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "legacy alias of curve25519-sha256",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "mlkem768x25519-sha256": {
-      "category": "kex",
-      "class": "implemented-draft",
-      "pq": "hybrid",
-      "note": "ML-KEM (FIPS 203) + X25519; SSH wire format is an IETF draft at time of review; default in recent OpenSSH",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": true,
-      "hybrid_both_required": true
-    },
-    "sntrup761x25519-sha512": {
-      "category": "kex",
-      "class": "implemented-draft",
-      "pq": "hybrid",
-      "note": "NTRU Prime + X25519; not a NIST standard; long-deployed in OpenSSH",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false,
-      "hybrid_both_required": true
-    },
-    "sntrup761x25519-sha512@openssh.com": {
-      "category": "kex",
-      "class": "implemented-draft",
-      "pq": "hybrid",
-      "note": "older name of sntrup761x25519-sha512",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false,
-      "hybrid_both_required": true
-    },
-    "ecdh-sha2-nistp256": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical; NIST curve",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group14-sha256": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "finite-field DH, 2048-bit",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group16-sha512": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "finite-field DH, 4096-bit",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group14-sha1": {
-      "category": "kex",
-      "class": "legacy",
-      "pq": "none",
-      "note": "SHA-1; remove unless a legacy client forces it",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group1-sha1": {
-      "category": "kex",
-      "class": "broken-in-practice",
-      "pq": "none",
-      "note": "1024-bit DH, SHA-1 (Logjam-class)",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group-exchange-sha1": {
-      "category": "kex",
-      "class": "legacy",
-      "pq": "none",
-      "note": "SHA-1",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ssh-ed25519": {
-      "category": "hostkey_or_user_sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RFC 8709; classical signature. Harvest-now-decrypt-later does NOT apply to signatures; the threat is future forgery",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "sk-ssh-ed25519@openssh.com": {
-      "category": "hostkey_or_user_sig",
-      "class": "production",
-      "pq": "none",
-      "note": "FIDO2 hardware-backed Ed25519; strong against key theft, still classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdsa-sha2-nistp256": {
-      "category": "hostkey_or_user_sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "NIST curve; implementation-sensitive",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "rsa-sha2-512": {
-      "category": "hostkey_or_user_sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RSA with SHA-2; use >= 3072-bit keys",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "rsa-sha2-256": {
-      "category": "hostkey_or_user_sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RSA with SHA-2",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ssh-rsa": {
-      "category": "hostkey_or_user_sig",
-      "class": "deprecated",
-      "pq": "none",
-      "note": "name of the SHA-1 signature scheme; the RSA KEY may still be fine with rsa-sha2-*",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ssh-dss": {
-      "category": "hostkey_or_user_sig",
-      "class": "removed",
-      "pq": "none",
-      "note": "DSA removed upstream",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ssh-mldsa44-ed25519": {
-      "category": "sig",
-      "class": "implemented-release",
-      "pq": "hybrid",
-      "note": "ML-DSA-44 (FIPS 204) + Ed25519 composite. Official OpenSSH since 10.6 (vendor suffix dropped; keys from earlier experimental builds must be regenerated); usable as CA algorithm since 10.6p2. NOT default, NOT an IETF RFC. Both components must verify; re-verify per release.",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": true,
-      "hybrid_both_required": true,
-      "standardization": "primitive: NIST FIPS 204; SSH format: not an RFC"
-    },
-    "chacha20-poly1305@openssh.com": {
-      "category": "cipher",
-      "class": "production",
-      "pq": "n/a",
-      "note": "AEAD; 256-bit symmetric keys are not meaningfully weakened by known quantum attacks",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes256-gcm@openssh.com": {
-      "category": "cipher",
-      "class": "production",
-      "pq": "n/a",
-      "note": "AEAD",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes128-gcm@openssh.com": {
-      "category": "cipher",
-      "class": "production",
-      "pq": "n/a",
-      "note": "AEAD",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes256-ctr": {
-      "category": "cipher",
-      "class": "acceptable",
-      "pq": "n/a",
-      "note": "needs an ETM MAC",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes128-cbc": {
-      "category": "cipher",
-      "class": "legacy",
-      "pq": "n/a",
-      "note": "CBC mode",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "3des-cbc": {
-      "category": "cipher",
-      "class": "broken-in-practice",
-      "pq": "n/a",
-      "note": "64-bit block (Sweet32)",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-sha2-256-etm@openssh.com": {
-      "category": "mac",
-      "class": "production",
-      "pq": "n/a",
-      "note": "encrypt-then-MAC",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-sha2-512-etm@openssh.com": {
-      "category": "mac",
-      "class": "production",
-      "pq": "n/a",
-      "note": "encrypt-then-MAC",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-sha1": {
-      "category": "mac",
-      "class": "legacy",
-      "pq": "n/a",
-      "note": "SHA-1 HMAC is not practically broken but is legacy",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-md5": {
-      "category": "mac",
-      "class": "broken-in-practice",
-      "pq": "n/a",
-      "note": "MD5",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "ssh-mldsa44-ed25519-cert": {
-      "category": "cert",
-      "class": "implemented-release",
-      "pq": "hybrid",
-      "note": "certificate form of ssh-mldsa44-ed25519; CA signing support requires OpenSSH >= 10.6p2 (re-verify)",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": true,
-      "hybrid_both_required": true
-    },
-    "mlkem768nistp256-sha256": {
-      "category": "kex",
-      "class": "implemented-draft",
-      "pq": "hybrid",
-      "note": "ML-KEM-768 + NIST P-256; present in OpenSSH 10.6 ssh -Q kex; wire format is an IETF draft",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": true,
-      "hybrid_both_required": true
-    },
-    "ssh-ed25519-cert-v01@openssh.com": {
-      "category": "cert",
-      "class": "standardized",
-      "pq": "none",
-      "note": "Ed25519 certificate; classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "rsa-sha2-512-cert-v01@openssh.com": {
-      "category": "cert",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RSA certificate; classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "rsa-sha2-256-cert-v01@openssh.com": {
-      "category": "cert",
-      "class": "standardized",
-      "pq": "none",
-      "note": "RSA certificate; classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdsa-sha2-nistp256-cert-v01@openssh.com": {
-      "category": "cert",
-      "class": "standardized",
-      "pq": "none",
-      "note": "ECDSA certificate; classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "sk-ssh-ed25519-cert-v01@openssh.com": {
-      "category": "cert",
-      "class": "standardized",
-      "pq": "none",
-      "note": "FIDO Ed25519 certificate; classical",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdsa-sha2-nistp384": {
-      "category": "sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDSA",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdsa-sha2-nistp521": {
-      "category": "sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDSA",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "sk-ecdsa-sha2-nistp256@openssh.com": {
-      "category": "sig",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDSA",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdh-sha2-nistp384": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "ecdh-sha2-nistp521": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group-exchange-sha256": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group15-sha512": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group17-sha512": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "diffie-hellman-group18-sha512": {
-      "category": "kex",
-      "class": "standardized",
-      "pq": "none",
-      "note": "classical ECDH/DH",
-      "quantum_vulnerable": true,
-      "nist_pq_primitive": false
-    },
-    "chacha20-poly1305": {
-      "category": "cipher",
-      "class": "production",
-      "pq": "n/a",
-      "note": "alias",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes128-ctr": {
-      "category": "cipher",
-      "class": "acceptable",
-      "pq": "n/a",
-      "note": "CTR; needs ETM MAC; 128-bit keys give reduced quantum margin (Grover): prefer 256-bit",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "aes192-ctr": {
-      "category": "cipher",
-      "class": "acceptable",
-      "pq": "n/a",
-      "note": "CTR; needs ETM MAC; 128-bit keys give reduced quantum margin (Grover): prefer 256-bit",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-sha2-256": {
-      "category": "mac",
-      "class": "acceptable",
-      "pq": "n/a",
-      "note": "encrypt-and-MAC",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    },
-    "hmac-sha2-512": {
-      "category": "mac",
-      "class": "acceptable",
-      "pq": "n/a",
-      "note": "encrypt-and-MAC",
-      "quantum_vulnerable": false,
-      "nist_pq_primitive": false
-    }
+ "_note": "Maturity labels are a starting point, NOT a source of truth. Re-verify against official-sources.md before every recommendation. Unknown algorithms are classed 'unknown', never 'stable'.",
+ "_reviewed": "2026-12-04",
+ "algorithms": {
+  "curve25519-sha256": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RFC 8731; classical ECDH, vulnerable to a future CRQC",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8731"
   },
-  "unknown_class": "unknown",
-  "stable_classes": [
-    "acceptable",
-    "implemented-draft",
-    "production",
-    "standardized"
-  ],
-  "stable_note": "implemented-draft = widely shipped and default upstream, but the SSH wire format is not yet an RFC. It is NOT experimental, and it is NOT standardized.",
-  "_policy": "quantum_vulnerable=true means the algorithm relies on integer-factoring or (elliptic-curve) discrete-log problems that a large quantum computer would break (Shor). It does NOT mean broken today. nist_pq_primitive=true means the post-quantum part is a NIST-standardized primitive (ML-KEM).",
-  "policy": {
-    "name": "quantum-strict",
-    "default": true,
-    "statuses": [
-      "PASS",
-      "FAIL",
-      "UNKNOWN",
-      "BLOCKED",
-      "APPROVED_EXCEPTION",
-      "PARTIAL",
-      "NOT_APPLICABLE"
-    ],
-    "max_source_age_days": 7,
-    "pq_safe_requires": "pq in (hybrid,pure) AND quantum_vulnerable is false AND (pq=='pure' OR hybrid_both_required is true). Names are never judged by substrings.",
-    "stable_for_cert_note": "cert names are looked up explicitly",
-    "required_compensating": [
-      "no_public_exposure",
-      "internal_bind_only",
-      "least_privilege_user",
-      "forwarding_disabled",
-      "monitoring"
-    ],
-    "not_pq_authentication": [
-      "wireguard-classical",
-      "fido-classical-key",
-      "short-lived-classical-cert",
-      "ip-allowlist",
-      "mfa"
-    ],
-    "exception_max_days": 90,
-    "sources": [
-      "https://www.openssh.org/txt/release-10.6",
-      "https://www.openssh.org/txt/release-10.6p2",
-      "https://www.openssh.com/releasenotes.html",
-      "https://csrc.nist.gov/pubs/fips/203/final",
-      "https://csrc.nist.gov/pubs/fips/204/final",
-      "https://csrc.nist.gov/pubs/fips/205/final"
-    ],
-    "sources_checked": "2026-12-04"
+  "curve25519-sha256@libssh.org": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "legacy alias of curve25519-sha256",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8731 (alias)"
+  },
+  "mlkem768x25519-sha256": {
+   "category": "kex",
+   "class": "implemented-draft",
+   "pq": "hybrid",
+   "note": "ML-KEM (FIPS 203) + X25519; SSH wire format is an IETF draft at time of review; default in recent OpenSSH",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": true,
+   "hybrid_both_required": true,
+   "roles": [
+    "kex"
+   ],
+   "source": "draft-ietf-sshm-mlkem-hybrid-kex; FIPS 203; OpenSSH release notes 9.9/10.0",
+   "combiner_binds_both": true,
+   "combiner_note": "shared secret is a hash over BOTH the PQ and the classical secret"
+  },
+  "sntrup761x25519-sha512": {
+   "category": "kex",
+   "class": "implemented-draft",
+   "pq": "hybrid",
+   "note": "NTRU Prime + X25519; not a NIST standard; long-deployed in OpenSSH",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "hybrid_both_required": true,
+   "roles": [
+    "kex"
+   ],
+   "source": "draft-josefsson-ntruprime-ssh; OpenSSH release notes 9.0",
+   "combiner_binds_both": true,
+   "combiner_note": "shared secret is a hash over BOTH the PQ and the classical secret"
+  },
+  "sntrup761x25519-sha512@openssh.com": {
+   "category": "kex",
+   "class": "implemented-draft",
+   "pq": "hybrid",
+   "note": "older name of sntrup761x25519-sha512",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "hybrid_both_required": true,
+   "roles": [
+    "kex"
+   ],
+   "source": "OpenSSH PROTOCOL / release notes 8.5",
+   "combiner_binds_both": true,
+   "combiner_note": "shared secret is a hash over BOTH the PQ and the classical secret"
+  },
+  "ecdh-sha2-nistp256": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical; NIST curve",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 5656"
+  },
+  "diffie-hellman-group14-sha256": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "finite-field DH, 2048-bit",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8268"
+  },
+  "diffie-hellman-group16-sha512": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "finite-field DH, 4096-bit",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8268"
+  },
+  "diffie-hellman-group14-sha1": {
+   "category": "kex",
+   "class": "legacy",
+   "pq": "none",
+   "note": "SHA-1; remove unless a legacy client forces it",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 4253"
+  },
+  "diffie-hellman-group1-sha1": {
+   "category": "kex",
+   "class": "broken-in-practice",
+   "pq": "none",
+   "note": "1024-bit DH, SHA-1 (Logjam-class)",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 4253 (deprecated by RFC 9142)"
+  },
+  "diffie-hellman-group-exchange-sha1": {
+   "category": "kex",
+   "class": "legacy",
+   "pq": "none",
+   "note": "SHA-1",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 4419"
+  },
+  "ssh-ed25519": {
+   "category": "hostkey_or_user_sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RFC 8709; classical signature. Harvest-now-decrypt-later does NOT apply to signatures; the threat is future forgery",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 8709"
+  },
+  "sk-ssh-ed25519@openssh.com": {
+   "category": "hostkey_or_user_sig",
+   "class": "production",
+   "pq": "none",
+   "note": "FIDO2 hardware-backed Ed25519; strong against key theft, still classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.u2f"
+  },
+  "ecdsa-sha2-nistp256": {
+   "category": "hostkey_or_user_sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "NIST curve; implementation-sensitive",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 5656"
+  },
+  "rsa-sha2-512": {
+   "category": "hostkey_or_user_sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RSA with SHA-2; use >= 3072-bit keys",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 8332"
+  },
+  "rsa-sha2-256": {
+   "category": "hostkey_or_user_sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RSA with SHA-2",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 8332"
+  },
+  "ssh-rsa": {
+   "category": "hostkey_or_user_sig",
+   "class": "deprecated",
+   "pq": "none",
+   "note": "name of the SHA-1 signature scheme; the RSA KEY may still be fine with rsa-sha2-*",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 4253; deprecated by RFC 8332/OpenSSH 8.8"
+  },
+  "ssh-dss": {
+   "category": "hostkey_or_user_sig",
+   "class": "removed",
+   "pq": "none",
+   "note": "DSA removed upstream",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 4253; removed in OpenSSH 7.0/9.8"
+  },
+  "ssh-mldsa44-ed25519": {
+   "category": "sig",
+   "class": "implemented-release",
+   "pq": "hybrid",
+   "note": "ML-DSA-44 (FIPS 204) + Ed25519 composite. Official OpenSSH since 10.6 (vendor suffix dropped; keys from earlier experimental builds must be regenerated); usable as CA algorithm since 10.6p2. NOT default, NOT an IETF RFC. Both components must verify; re-verify per release.",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": true,
+   "hybrid_both_required": true,
+   "standardization": "primitive: NIST FIPS 204; SSH format: not an RFC",
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "OpenSSH release notes 10.6 (reviewed 2026-12-04); FIPS 204",
+   "pq_component_verified_required": true
+  },
+  "chacha20-poly1305@openssh.com": {
+   "category": "cipher",
+   "class": "production",
+   "pq": "n/a",
+   "note": "AEAD; 256-bit symmetric keys are not meaningfully weakened by known quantum attacks",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "OpenSSH PROTOCOL.chacha20poly1305"
+  },
+  "aes256-gcm@openssh.com": {
+   "category": "cipher",
+   "class": "production",
+   "pq": "n/a",
+   "note": "AEAD",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 5647 / OpenSSH"
+  },
+  "aes128-gcm@openssh.com": {
+   "category": "cipher",
+   "class": "production",
+   "pq": "n/a",
+   "note": "AEAD",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 5647 / OpenSSH"
+  },
+  "aes256-ctr": {
+   "category": "cipher",
+   "class": "acceptable",
+   "pq": "n/a",
+   "note": "needs an ETM MAC",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 4344"
+  },
+  "aes128-cbc": {
+   "category": "cipher",
+   "class": "legacy",
+   "pq": "n/a",
+   "note": "CBC mode",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 4253 (CBC legacy, RFC 9142)"
+  },
+  "3des-cbc": {
+   "category": "cipher",
+   "class": "broken-in-practice",
+   "pq": "n/a",
+   "note": "64-bit block (Sweet32)",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 4253; NIST SP 800-131A (disallowed)"
+  },
+  "hmac-sha2-256-etm@openssh.com": {
+   "category": "mac",
+   "class": "production",
+   "pq": "n/a",
+   "note": "encrypt-then-MAC",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "OpenSSH PROTOCOL"
+  },
+  "hmac-sha2-512-etm@openssh.com": {
+   "category": "mac",
+   "class": "production",
+   "pq": "n/a",
+   "note": "encrypt-then-MAC",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "OpenSSH PROTOCOL"
+  },
+  "hmac-sha1": {
+   "category": "mac",
+   "class": "legacy",
+   "pq": "n/a",
+   "note": "SHA-1 HMAC is not practically broken but is legacy",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "RFC 4253 (SHA-1 legacy)"
+  },
+  "hmac-md5": {
+   "category": "mac",
+   "class": "broken-in-practice",
+   "pq": "n/a",
+   "note": "MD5",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "RFC 4253 (MD5 broken)"
+  },
+  "ssh-mldsa44-ed25519-cert": {
+   "category": "cert",
+   "class": "implemented-release",
+   "pq": "hybrid",
+   "note": "certificate form of ssh-mldsa44-ed25519; CA signing support requires OpenSSH >= 10.6p2 (re-verify)",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": true,
+   "hybrid_both_required": true,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH release notes 10.6 (reviewed 2026-12-04); PROTOCOL.certkeys",
+   "pq_component_verified_required": true
+  },
+  "mlkem768nistp256-sha256": {
+   "category": "kex",
+   "class": "implemented-draft",
+   "pq": "hybrid",
+   "note": "ML-KEM-768 + NIST P-256; present in OpenSSH 10.6 ssh -Q kex; wire format is an IETF draft",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": true,
+   "hybrid_both_required": true,
+   "roles": [
+    "kex"
+   ],
+   "source": "draft-ietf-sshm-mlkem-hybrid-kex; FIPS 203",
+   "combiner_binds_both": true,
+   "combiner_note": "shared secret is a hash over BOTH the PQ and the classical secret"
+  },
+  "ssh-ed25519-cert-v01@openssh.com": {
+   "category": "cert",
+   "class": "standardized",
+   "pq": "none",
+   "note": "Ed25519 certificate; classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.certkeys"
+  },
+  "rsa-sha2-512-cert-v01@openssh.com": {
+   "category": "cert",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RSA certificate; classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.certkeys"
+  },
+  "rsa-sha2-256-cert-v01@openssh.com": {
+   "category": "cert",
+   "class": "standardized",
+   "pq": "none",
+   "note": "RSA certificate; classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.certkeys"
+  },
+  "ecdsa-sha2-nistp256-cert-v01@openssh.com": {
+   "category": "cert",
+   "class": "standardized",
+   "pq": "none",
+   "note": "ECDSA certificate; classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.certkeys"
+  },
+  "sk-ssh-ed25519-cert-v01@openssh.com": {
+   "category": "cert",
+   "class": "standardized",
+   "pq": "none",
+   "note": "FIDO Ed25519 certificate; classical",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.certkeys"
+  },
+  "ecdsa-sha2-nistp384": {
+   "category": "sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDSA",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 5656"
+  },
+  "ecdsa-sha2-nistp521": {
+   "category": "sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDSA",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "RFC 5656"
+  },
+  "sk-ecdsa-sha2-nistp256@openssh.com": {
+   "category": "sig",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDSA",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "host_sig",
+    "user_sig",
+    "ca_sig"
+   ],
+   "source": "OpenSSH PROTOCOL.u2f"
+  },
+  "ecdh-sha2-nistp384": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 5656"
+  },
+  "ecdh-sha2-nistp521": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 5656"
+  },
+  "diffie-hellman-group-exchange-sha256": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 4419"
+  },
+  "diffie-hellman-group15-sha512": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8268"
+  },
+  "diffie-hellman-group17-sha512": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8268"
+  },
+  "diffie-hellman-group18-sha512": {
+   "category": "kex",
+   "class": "standardized",
+   "pq": "none",
+   "note": "classical ECDH/DH",
+   "quantum_vulnerable": true,
+   "nist_pq_primitive": false,
+   "roles": [
+    "kex"
+   ],
+   "source": "RFC 8268"
+  },
+  "chacha20-poly1305": {
+   "category": "cipher",
+   "class": "production",
+   "pq": "n/a",
+   "note": "alias",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "alias of chacha20-poly1305@openssh.com"
+  },
+  "aes128-ctr": {
+   "category": "cipher",
+   "class": "acceptable",
+   "pq": "n/a",
+   "note": "CTR; needs ETM MAC; 128-bit keys give reduced quantum margin (Grover): prefer 256-bit",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 4344"
+  },
+  "aes192-ctr": {
+   "category": "cipher",
+   "class": "acceptable",
+   "pq": "n/a",
+   "note": "CTR; needs ETM MAC; 128-bit keys give reduced quantum margin (Grover): prefer 256-bit",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "cipher"
+   ],
+   "source": "RFC 4344"
+  },
+  "hmac-sha2-256": {
+   "category": "mac",
+   "class": "acceptable",
+   "pq": "n/a",
+   "note": "encrypt-and-MAC",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "RFC 6668"
+  },
+  "hmac-sha2-512": {
+   "category": "mac",
+   "class": "acceptable",
+   "pq": "n/a",
+   "note": "encrypt-and-MAC",
+   "quantum_vulnerable": false,
+   "nist_pq_primitive": false,
+   "roles": [
+    "mac"
+   ],
+   "source": "RFC 6668"
   }
+ },
+ "unknown_class": "unknown",
+ "stable_classes": [
+  "acceptable",
+  "implemented-draft",
+  "production",
+  "standardized"
+ ],
+ "stable_note": "implemented-draft = widely shipped and default upstream, but the SSH wire format is not yet an RFC. It is NOT experimental, and it is NOT standardized.",
+ "_policy": "quantum_vulnerable=true means the algorithm relies on integer-factoring or (elliptic-curve) discrete-log problems that a large quantum computer would break (Shor). It does NOT mean broken today. nist_pq_primitive=true means the post-quantum part is a NIST-standardized primitive (ML-KEM).",
+ "policy": {
+  "name": "quantum-strict",
+  "default": true,
+  "statuses": [
+   "PASS",
+   "FAIL",
+   "UNKNOWN",
+   "BLOCKED",
+   "APPROVED_EXCEPTION",
+   "PARTIAL",
+   "NOT_APPLICABLE"
+  ],
+  "max_source_age_days": 7,
+  "pq_safe_requires": "pq in (hybrid,pure) AND quantum_vulnerable is false AND (pq=='pure' OR hybrid_both_required is true). Names are never judged by substrings.",
+  "stable_for_cert_note": "cert names are looked up explicitly",
+  "required_compensating": [
+   "no_public_exposure",
+   "internal_bind_only",
+   "least_privilege_user",
+   "forwarding_disabled",
+   "monitoring"
+  ],
+  "not_pq_authentication": [
+   "wireguard-classical",
+   "fido-classical-key",
+   "short-lived-classical-cert",
+   "ip-allowlist",
+   "mfa"
+  ],
+  "exception_max_days": 90,
+  "sources": [
+   "https://www.openssh.org/txt/release-10.6",
+   "https://www.openssh.org/txt/release-10.6p2",
+   "https://www.openssh.com/releasenotes.html",
+   "https://csrc.nist.gov/pubs/fips/203/final",
+   "https://csrc.nist.gov/pubs/fips/204/final",
+   "https://csrc.nist.gov/pubs/fips/205/final"
+  ],
+  "sources_checked": "2026-12-04",
+  "verified_sources_note": "Sources are citations reviewed on _reviewed date; not machine-fetched. Re-verify before changing a class."
+ }
 }

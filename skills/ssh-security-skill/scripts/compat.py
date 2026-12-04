@@ -112,11 +112,11 @@ def policy_check(kex, hostkeys=(), userkeys=(), db=None):
         if not any(db["algorithms"].get(a, {}).get("nist_pq_primitive") for a in pq):
             out.append(("Medium", "WARNING", "the post-quantum half is not a NIST-standardized primitive; the classical half adds no quantum protection, so move to an ML-KEM hybrid as soon as the software supports it"))
     import policy_engine
-    for label, algs in (("host authentication", hostkeys), ("user authentication", userkeys)):
+    for label, algs, role in (("host authentication", hostkeys, "host_sig"), ("user authentication", userkeys, "user_sig")):
         for a in algs:
-            st = policy_engine.pq_safe(a, db)
+            st = policy_engine.pq_safe(a, db, role)
             if st is None:
-                out.append(("Medium", "UNKNOWN", "%s: %s is unknown, verify against official sources; no PASS without evidence" % (label, a)))
+                out.append(("Medium", "UNKNOWN", "%s: %s is unknown or not a signature algorithm, verify against official sources; no PASS without evidence" % (label, a)))
             elif st is False:
                 out.append(("High", "FAIL", "BROKEN (owner policy): %s relies on classical signatures (%s). Replace with a verified post-quantum (hybrid) signature such as ssh-mldsa44-ed25519 if the installed OpenSSH supports it (check release notes), otherwise soft-migrate; compensating controls (network isolation, least privilege, monitoring) never make it PASS; an exception needs explicit user approval and isolation" % (label, a)))
     return out

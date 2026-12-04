@@ -91,6 +91,7 @@ class Store:
             s["approvals"] = []          # material change -> approvals void
             self.log(alias, "plan changed: all approvals voided")
         s["plan_hash"] = plan_hash
+        s["plan_t"] = now()
         self.save()
 
     # --- approvals -------------------------------------------------------

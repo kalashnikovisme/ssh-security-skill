@@ -82,13 +82,16 @@ class PqSshd(unittest.TestCase):
         self.assertEqual(facts["outcome"], "authenticated", facts)
         self.assertEqual(facts["kex"], KEX)
         self.assertEqual(facts["host_key_algorithm"], SIG)
-        self.assertEqual(facts["user_sig_algorithm"], SIG)
-        self.assertFalse(facts["mux_reused"])
+        stages = [x for x in facts["auth_stages"] if x["signature_performed"]]
+        self.assertEqual([x["sig_algorithm"] for x in stages], [SIG])      # the PERFORMED signature, not the key type
+        self.assertEqual(facts["auth_final_method"], "publickey")
+        self.assertFalse(facts["mux_reused"]); self.assertTrue(facts["mux_disabled"]); self.assertEqual(facts["ssh_exit_status"], 0)
         out = negotiated.render(facts)
         for leaked in ("SHA256:", "127.0.0.1", self.d, "userpq"):
             self.assertNotIn(leaked, out)
-        c = negotiated.to_evidence(facts)
-        r = pe.evaluate({"connection": c, "sources_checked": "2026-12-04"}, "2026-12-04")
+        c, lim = negotiated.to_evidence(facts)
+        self.assertEqual(lim, [])
+        r = pe.evaluate({"schema": 3, "server": "server-a", "environment": "test", "connection": c, "sources_checked": "2026-12-04"}, "2026-12-04", trusted=True)
         rows = {x[0]: x[3] for x in r["matrix"]}
         for k in ("PQ Key Exchange", "PQ Host Authentication", "PQ User Authentication", "Symmetric Encryption", "Integrity Protection"):
             self.assertEqual(rows[k], "PASS", k)
@@ -115,6 +118,23 @@ class PqSshd(unittest.TestCase):
         self.assertEqual(f["kex"], KEX)
         self.assertFalse([n for n in os.listdir(self.d) if n.startswith("mux-")])
 
+    def test_collector_records_real_connection_in_verified_store(self):
+        import evidence
+        st = os.path.join(self.d, "store")
+        b = evidence.collect_connection(st, "server-a", "server-a", "primary", self.cfg(["userpq"], "c7"))
+        self.assertEqual(b["status"], "OK", b["limitations"])
+        for k in ("id", "check", "source", "executed_at", "scope", "tool_version", "result", "status", "expires_at", "limitations"):
+            self.assertIn(k, b)
+        evidence.Ledger(st, "consents").append({"kind": "attestation", "granted_on": "2026-12-04", "expires_on": "2026-12-30",
+                                                "payload": {"name": "environment", "server": "server-a", "value": "test"}})
+        ev, trusted, tr = evidence.assemble(st, "server-a", "2026-12-04")
+        self.assertTrue(trusted)
+        r = pe.evaluate(ev, "2026-12-04", trusted=trusted, ledger=tr)
+        self.assertEqual({x[0]: x[3] for x in r["matrix"]}["PQ User Authentication"], "PASS")
+        self.assertNotEqual(r["security_status"], "PASS")                      # everything else is unproven -> honest UNKNOWN
+        for leaked in ("SHA256:", "127.0.0.1", "userpq"):
+            self.assertNotIn(leaked, open(os.path.join(st, "evidence.jsonl")).read())
+
     def test_hostkey_mismatch_is_blocked(self):
         subprocess.run(["ssh-keygen", "-q", "-t", SIG, "-N", "", "-f", self.j("other")], check=True)
         pub = open(self.j("other.pub")).read().split()
@@ -125,7 +145,9 @@ class PqSshd(unittest.TestCase):
                 f.write("[127.0.0.1]:%d %s %s\n" % (self.port, pub[0], pub[1]))
             f = negotiated.run("server-a", self.cfg(["userpq"], "c6"))
             self.assertEqual(f["outcome"], "host_key_failed")
-            r = pe.evaluate({"connection": negotiated.to_evidence(f)}, "2026-12-04")
+            c, _ = negotiated.to_evidence(f)
+            r = pe.evaluate({"schema": 3, "server": "server-a", "environment": "test", "connection": dict(c, outcome="host_key_failed"),
+                             "sources_checked": "2026-12-04"}, "2026-12-04", trusted=True)
             self.assertEqual(r["matrix"][1][3], "BLOCKED")
         finally:
             with open(self.j("known"), "w") as f:

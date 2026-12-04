@@ -22,6 +22,20 @@ All rules in `SKILL.md` section 0: never read keys/secrets, show command cards, 
 | Reports: complete matrix, no "fully protected" next to a non-PASS row | `report_lint.py` | same |
 | Scripts have no network, telemetry, eval/exec or `shell=True` | static checks | `test_skill_invariants.py` |
 
+## Evidence, consent and the workflow gate (v2.1.0)
+
+| Component | What it enforces | Trust boundary |
+|---|---|---|
+| `evidence.py` | facts enter the store only through collectors; hash chain + HMAC; records carry id, source, time, scope, tool version, status, expiry, limitations | HMAC key sits in the store directory: a process with the SAME OS user can read it and forge entries. For real separation put `.ssh-security/` under another account (e.g. a dedicated `sshsec` user, mode 0700) and run collectors/`consent.py` as that account |
+| `policy_engine.py` | strict schema, role-aware algorithm checks, PASS only for `trusted` (store-assembled) evidence | `evaluate FILE.json` can inspect but never PASS |
+| `consent.py` | exceptions, per-measure declines, public exposure, attestations and per-operation approvals need a human typing a one-time code on `/dev/tty` | a hostile same-user process that allocates its own pty (or the user pasting the code into the agent) defeats it; `claude_hook.py` blocks the agent from writing the ledgers and from reading `.key` |
+| `workflow_gate.py` | approval for the exact command + current plan (<24h) + rollback + independent access + policy at operation time + exceptions | called by the hook when the user sets `SSH_SECURITY_STORE`, `SSH_SECURITY_STATE`, `SSH_SECURITY_SERVER` in the hook environment (settings.json `env`); without them the hook only asks and says so |
+| `safety_gate.py` | private keys are recognised by CONTENT (PEM / `openssh-key-v1` / PuTTY markers), not only by name; ML-DSA hybrid keys are covered | detection runs in the hook process; content is never printed. Stronger: keep real keys under a different OS user / in an agent-less location and run Claude Code or Codex in a sandbox that cannot read them |
+
+Operation classes: `audit` (read-only; allowed even on a FAIL infrastructure), `transitional` (test/upgrade/verify/rollback: allowed on a FAIL source with approval + rollback + independent access), `operate` (needs policy PASS or an approved exception), `vulnerable` (creating or extending vulnerable access: needs an exception consent; public availability needs its own consent). An expired exception blocks new `operate`/`vulnerable` operations; it never closes access and never blocks audit or transitional work.
+
+Codex: no equivalent hook is wired in this release (NOT_RUN). Use Codex sandbox/approval policy (`--sandbox read-only` or `workspace-write` with network off, `approval_policy = "on-request"`) and call `workflow_gate.py check` explicitly; see `docs/OPEN-ITEMS.md`.
+
 These protect you only if the agent actually routes commands through them. The policy engine evaluates evidence the agent supplies; it cannot inspect a real server itself, and a hook can be disabled or bypassed by actions outside its matcher. No guaranteed enforcement is claimed.
 
 ## Layer 3: enforcement by the environment (recommended)

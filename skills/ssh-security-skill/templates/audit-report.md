@@ -32,7 +32,7 @@
 
 Fallback present: yes / no (details)
 
-## quantum-strict matrix (mandatory; generate with `python3 scripts/policy_engine.py evaluate evidence.json`)
+## quantum-strict matrix (mandatory; generate with `python3 scripts/policy_engine.py evaluate-store --store .ssh-security --server <alias>`; label user attestations as "user-confirmed")
 
 Statuses: PASS, FAIL, UNKNOWN, BLOCKED, APPROVED_EXCEPTION, PARTIAL, NOT_APPLICABLE (with justification). No evidence means UNKNOWN, never PASS.
 

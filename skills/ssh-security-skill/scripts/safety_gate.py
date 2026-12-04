@@ -16,6 +16,7 @@ CLI:
   safety_gate.py path '<path>'          exit 0 ok, 20 secret-bearing path
   safety_gate.py card --target T --user U --purpose P -- '<command>'
 """
+import os
 import re
 import shlex
 import sys
@@ -29,7 +30,9 @@ X = re.X
 SECRET_FILE = re.compile(
     r"""(?:^|[\s/"'=<>~:@])
     (?:
-      id_(?:rsa|dsa|ecdsa|ed25519)(?:_sk)?(?:\.pub)? |
+      id_[a-z0-9_.@-]+? |
+      [^\s/"']*(?:mldsa|ml-dsa|dilithium)[^\s/"']*(?:key|id|pem)?[^\s/"']* |
+      \.key(?=$|[\s"'/]) | \.ssh-security/\.key |
       ssh_host_[a-z0-9_]+_key(?:\.pub)? |
       authorized_keys2? | known_hosts2? |
       [^\s/"']*\.(?:pem|p12|pfx|ppk|key|kdbx|gpg|asc|pub) |
@@ -167,7 +170,10 @@ READ_ONLY = [re.compile(p) for p in (
     r"gem\s+list\s+(?:-i\s+)?(?:net-ssh|sshkit|ed25519|bcrypt_pbkdf|rbnacl|kamal|capistrano)[\w-]*",
     r"kamal\s+(?:version|--version)",
     r"git\s+(?:status|diff|log|show|rev-parse|ls-files|branch)(?:\s+[-\w./=:@~^]+)*",
-    r"python3?\s+(?:\S*/)?scripts/(?:probe|negotiated|compat|advisory|netssh_capabilities|report_lint|state_store|safety_gate|output_filter|connections_summary)\.py(?:\s+[\w./=:@,-]+)*",
+    r"python3?\s+(?:\S*/)?scripts/(?:probe|negotiated|compat|advisory|netssh_capabilities|report_lint|safety_gate|output_filter|connections_summary)\.py(?:\s+[\w./=:@,-]+)*",
+    r"python3?\s+(?:\S*/)?scripts/state_store\.py(?:\s+--state\s+[\w./-]+)?\s+(?:can-enter|can-disable-legacy|can-replace-old|resume|status)(?:\s+[\w./=:@,-]+)*",
+    r"python3?\s+(?:\S*/)?scripts/policy_engine\.py\s+(?:classify|evaluate|evaluate-store)(?:\s+[\w./=:@,-]+)*",
+    r"python3?\s+(?:\S*/)?scripts/evidence\.py\s+(?:show|verify)(?:\s+[\w./=:@,-]+)*",
     r"(?:echo|printf)\s+[\"']?[\w .:,/-]*[\"']?",
 )]
 
@@ -272,6 +278,16 @@ def classify(command):
         if w in ("env", "printenv") and not SAFE_PRINTENV.fullmatch(bare):
             forbidden.append("dumps environment variables (env/printenv); ask for one safe variable by name")
 
+    for seg in segs:
+        if not metadata_only(seg):
+            for tok in _path_tokens(seg):
+                if content_is_private_key(os.path.expanduser(tok)):
+                    forbidden.append("argument is a file whose content is a private key (arbitrary file name)")
+                    break
+                if LEDGER_FILES.search(tok):
+                    forbidden.append("evidence/consent ledger files are script-only")
+                    break
+
     for m in re.finditer(r"\$\(([^()]*)\)|`([^`]*)`", cmd):
         inner = m.group(1) or m.group(2) or ""
         sub = classify(inner)
@@ -304,11 +320,44 @@ def classify(command):
     return Result("needs_approval", needs)
 
 
-def classify_path(path):
+PRIVATE_MARKERS = (b"-----BEGIN OPENSSH PRIVATE KEY-----", b"-----BEGIN RSA PRIVATE KEY-----", b"-----BEGIN EC PRIVATE KEY-----",
+                   b"-----BEGIN DSA PRIVATE KEY-----", b"-----BEGIN PRIVATE KEY-----", b"-----BEGIN ENCRYPTED PRIVATE KEY-----",
+                   b"PuTTY-User-Key-File", b"openssh-key-v1\x00")
+
+
+def content_is_private_key(path):
+    """Content-based detection for keys with ARBITRARY names (also ML-DSA hybrids). Runs inside the hook/script process:
+    the bytes are inspected but never printed or returned to the model. Unreadable/non-files -> False (name rules still apply)."""
+    try:
+        import os
+        if not os.path.isfile(path) or os.path.getsize(path) > 1 << 20:
+            return False
+        with open(path, "rb") as f:
+            head = f.read(8192)
+        return any(m in head for m in PRIVATE_MARKERS)
+    except (OSError, ValueError):
+        return False
+
+
+LEDGER_FILES = re.compile(r"\.ssh-security/(?:\.key|[\w.-]*\.jsonl)$")
+
+
+def classify_path(path, write=False):
     p = str(path)
     if mentions_secret_path(" %s " % p) or re.search(r"/\.ssh(?:/|$)", p):
         return Result("forbidden", ["secret-bearing path: content must not enter the model context"])
+    if LEDGER_FILES.search(p) and (write or p.endswith(".key")):
+        return Result("forbidden", ["evidence/consent ledger: only scripts may write it; the integrity key is never readable by the agent"])
+    if content_is_private_key(p):
+        return Result("forbidden", ["file content looks like a private key (detected by content, not by name)"])
     return Result("read_only", ["path not on the secret list"])
+
+
+def _path_tokens(cmd):
+    try:
+        return [t for t in shlex.split(cmd) if "/" in t or "." in t]
+    except ValueError:
+        return cmd.split()
 
 
 def card(command, target, user, purpose, risks=None):

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.1.0 - 2026-12-04
+
+- Independent audit of 2.0.0 found false-PASS paths; fixed. Versioning: MINOR, not MAJOR: SKILL.md section 0 and the policy are unchanged, only enforcement is stricter. The agent-facing evidence JSON moved to `schema: 3` (old documents are rejected as INVALID_INPUT, i.e. fail closed).
+- `policy_engine.py` rewritten: role-aware classification (`pq_safe(name, db, role)`; a KEX/signature/cipher/MAC in the wrong field is FAIL/UNKNOWN); separate hybrid rules (KEX: `combiner_binds_both`, signatures: `pq_component_verified_required`); transports are judged on cipher, MAC and CA too; empty/missing offer lists are UNKNOWN; client host/user lists required; the path map needs listener AND firewall proofs for IPv4 and IPv6 plus a user attestation (the `paths_complete` flag is ignored); PQ paths carry their own connection proof; future-dated or malformed `sources_checked` blocks PASS; missing certificate information is UNKNOWN (not "no certificate"); every authentication stage and the final success are checked (offered != accepted != performed; MFA stages; password/hostbased alone is FAIL); strict schema validation; internal errors fail closed; PASS requires verified-store evidence (`trusted`).
+- `negotiated.py`: the signature algorithm is the one actually PERFORMED (`sign_and_send_pubkey: signing using`, OpenSSH `-vvv`), per stage; ciphers/MACs of both directions; ssh exit status required; remote stdout is never parsed and duplicated diagnostics (banner injection) become a conflict -> UNKNOWN; `mux_reused` no longer overwritten; ProxyJump/ProxyCommand reported as unproven; the CA signature algorithm comes only from `ssh-keygen -L` on the certificate (`evidence.py collect-cert-ca`).
+- New `evidence.py` (collectors + HMAC hash-chained store; automatic vs user-confirmed categories; expiry; config-hash invalidation), `consent.py` (TTY-only registry for exceptions, per-measure declines, public exposure, attestations, per-operation approvals), `workflow_gate.py` (audit / transitional / operate / vulnerable); `claude_hook.py` calls the gate when `SSH_SECURITY_*` is configured.
+- Exceptions: consent must exist in the ledger and match the exact exception digest (any change voids it); the issue date is set by the registry and never in the future; every compensating measure needs automatic evidence, a user attestation or a separately confirmed decline; public availability needs its own consent; expiry blocks new operations without cutting access.
+- `safety_gate.py`: private keys recognised by content under any file name (ML-DSA hybrids included); ledgers and the integrity key protected; mutating `state_store.py` subcommands are no longer "read-only".
+- `data/algorithms.json`: every entry has `roles` and `source`; hybrid properties explicit. Sources are citations, not re-fetched in this release.
+- Tests: 192 unit tests (adversarial, exhaustive input mutation, seeded fuzz), 26 integration tests including real Net::SSH / SSHKit / Kamal through a PQ OpenSSH tunnel to an isolated classical sshd, and `tools/mutation_test.py` (code mutation score 92.7%).
+- NOT done (see `docs/OPEN-ITEMS.md`): SSH-implementation research refresh, live Claude Code/Codex behavioural evals, GitHub Actions run, untrusted-container isolation test, Codex hook integration.
+
 ## 2.0.0 - 2026-12-04
 
 - MAJOR (SKILL.md section 0 changed: 0.6 statuses, 0.6a expanded, new 0.6b): quantum-strict is now enforced in code, not only described.

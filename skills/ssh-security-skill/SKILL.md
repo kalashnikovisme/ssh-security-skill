@@ -171,7 +171,10 @@ All scripts are small, readable, have no network access and no telemetry. If Pyt
 | `output_filter.py` | allowlist filter for `sshd -T` / `ssh -G` output (fails closed) |
 | `probe.py` | gated read-only facts: `plan` shows commands, `client`, `server` |
 | `negotiated.py` | actually negotiated kex/host key/cipher/MAC/auth method for one connection, nothing identifying |
-| `policy_engine.py` | the single quantum-strict decision engine: evidence in, 15-row matrix, security status and operational status out; validates exceptions (scope, expiry, compensating measures) |
+| `policy_engine.py` | the single quantum-strict decision engine: strict-schema evidence in, 15-row matrix, security status and operational status out; role-aware (a KEX is not a signature); PASS only from VERIFIED evidence; exceptions are checked against the consent ledger |
+| `evidence.py` | evidence collectors + tamper-evident store (`collect-connection/client/sshd/listeners/software/measures/cert-ca`); automatic records only. The agent never writes evidence JSON by hand |
+| `consent.py` | user consent registry (exceptions, declined measures, public exposure, attestations, per-operation approvals): needs a human at a terminal (`/dev/tty` code). Run it for the user with the `!` prefix or ask them to run it; never try to feed it input |
+| `workflow_gate.py` | one gate before any state-changing operation: approval + current plan + rollback + independent access + policy + exceptions; classes audit / transitional / operate / vulnerable |
 | `compat.py` | supported vs. negotiated, fallback and PQ analysis, algorithm maturity |
 | `netssh_capabilities.py` | what the installed Ruby Net::SSH really supports |
 | `advisory.py` | patched/vulnerable/unknown honouring distro backports |

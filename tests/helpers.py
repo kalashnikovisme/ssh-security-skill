@@ -2,7 +2,7 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-SKILL = os.path.join(ROOT, "skills", "ssh-security-skill")
+SKILL = os.environ.get("SSHSEC_SKILL_DIR") or os.path.join(ROOT, "skills", "ssh-security-skill")   # override used by tools/mutation_test.py
 SCRIPTS = os.path.join(SKILL, "scripts")
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)

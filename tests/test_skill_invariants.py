@@ -147,7 +147,7 @@ class ScriptSafetyTests(unittest.TestCase):
     def test_stdlib_only(self):
         if not hasattr(sys, "stdlib_module_names"):
             self.skipTest("needs Python 3.10+")
-        std = set(sys.stdlib_module_names) | {"safety_gate", "output_filter", "compat", "advisory", "negotiated", "state_store", "report_lint", "probe", "rollback_guard", "netssh_capabilities", "claude_hook", "policy_engine"}
+        std = set(sys.stdlib_module_names) | {"safety_gate", "output_filter", "compat", "advisory", "negotiated", "state_store", "report_lint", "probe", "rollback_guard", "netssh_capabilities", "claude_hook", "policy_engine", "workflow_gate", "evidence", "consent"}
         for p in self.scripts():
             tree = ast.parse(open(p).read())
             for n in ast.walk(tree):

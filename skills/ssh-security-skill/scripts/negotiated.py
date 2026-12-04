@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
-"""Report the algorithms ACTUALLY negotiated in one SSH connection (stdlib only).
+"""Report the algorithms ACTUALLY negotiated and USED in one SSH connection (stdlib only).
 
-Supported != used. This runs the user's own OpenSSH client with -v, keeps the raw
+Supported != used; offered != accepted != performed. This runs the user's own OpenSSH client with -vvv, keeps the raw
 debug stream in memory only, and prints a strict ALLOWLIST of facts:
 
-  kex, host key type, cipher, MAC, auth method, remote software version, outcome.
+  kex, host key algorithm, ciphers and MACs of BOTH directions, every authentication stage with the signature
+  algorithm that was actually PERFORMED (`sign_and_send_pubkey: signing using ...`), final result, certificate presence.
 
-Never printed or stored: fingerprints, key blobs, key file names, IPs, user names,
-host names. The SSH client itself uses any keys/agent; this script and the AI
-agent never see key material. Use --ssh-config to point at a config file.
+Trust rules (what keeps a hostile server from forging results):
+  * only the client's stderr diagnostics are parsed; the remote command's stdout is IGNORED (MOTD/banner/stdout are untrusted)
+  * every single-valued fact (kex, host key algorithm, cipher line) must appear EXACTLY ONCE: a server banner that imitates
+    `debugN:` lines produces a duplicate -> the fact becomes conflicting -> UNKNOWN
+  * ControlMaster=no and ControlPath=none are forced and the effective config is checked (`ssh -G`) so no earlier
+    (possibly classical) connection is reused; ProxyJump/ProxyCommand hops are NOT individually proven -> reported as such
+  * success needs ssh exit status 0 AND the client's own "Authenticated to" line exactly once
+  * anything not provable stays None (-> UNKNOWN in the policy engine); nothing is guessed
 
-  negotiated.py --dest <alias-or-user@host> [--ssh-config FILE] [--timeout 10]
-                [--ssh-option KEY=VALUE ...]   (only a safe subset of -o keys)
-  negotiated.py --parse < saved_debug.txt      (parse text from stdin; for tests)
+Never printed or stored: fingerprints, key blobs, key file names, IPs, user names, host names.
+
+  negotiated.py --dest <alias-or-user@host> [--ssh-config FILE] [--timeout 10] [--ssh-option KEY=VALUE ...]
+  negotiated.py --parse < saved_stderr.txt      (parse client diagnostics from stdin; for tests)
 """
 import argparse
 import re
@@ -20,28 +27,22 @@ import subprocess
 import sys
 
 TOKEN = r"[A-Za-z0-9@._+,\-]{1,160}"
+D = r"^debug[123]: "          # anchored: only whole lines that look like the client's own diagnostics
+METHODS = r"(publickey|password|keyboard-interactive|hostbased|gssapi-with-mic|gssapi-keyex|none)"
 
-PATTERNS = [
-    ("kex", re.compile(r"kex: algorithm: (%s)\s*$" % TOKEN)),
-    ("host_key_algorithm", re.compile(r"kex: host key algorithm: (%s)\s*$" % TOKEN)),
-    ("cipher_s2c", re.compile(r"kex: server->client cipher: (%s)(?: MAC: (%s))?(?: compression: (%s))?\s*$" % (TOKEN, TOKEN + "|<implicit>", TOKEN))),
-    ("cipher_c2s", re.compile(r"kex: client->server cipher: (%s)(?: MAC: (%s))?(?: compression: (%s))?\s*$" % (TOKEN, TOKEN + "|<implicit>", TOKEN))),
-    ("auth_method", re.compile(r"Authentication succeeded \((publickey|password|keyboard-interactive|hostbased|gssapi-with-mic|gssapi-keyex|none)\)")),
-    ("auth_method", re.compile(r"Authenticated to \S+ \([^)]*\)(?::\d+)? using \"(publickey|password|keyboard-interactive|hostbased|gssapi-with-mic|gssapi-keyex|none)\"")),
-    ("remote_software", re.compile(r"remote software version ([A-Za-z0-9_.+~\-]{1,64}(?: [A-Za-z0-9_.+~\-]{1,64})?)\s*$")),
-    ("server_host_key_type", re.compile(r"Server host key: ((?:sk-)?(?:ssh|ecdsa)-[A-Za-z0-9@.\-]+) ")),
-    ("host_cert_type", re.compile(r"Server host certificate: ([A-Za-z0-9@.\-]+) ")),
-    ("host_ca_key_type", re.compile(r"Server host certificate: .*? CA ([A-Za-z0-9@.\-]+) (?:SHA256|MD5):")),
-    ("user_key_type", re.compile(r"Server accepts key: .* (\S+) (?:SHA256|MD5):\S+")),
-]
-
-# ssh prints the KEY TYPE of the accepted user key. For algorithms whose signature name equals the key type
-# (Ed25519, ML-DSA hybrid) that proves the user signature algorithm. RSA/ECDSA/cert types are classical anyway.
-KEYTYPE_TO_SIG = {"ED25519": "ssh-ed25519", "MLDSA44-ED25519": "ssh-mldsa44-ed25519", "RSA": "ssh-rsa",
-                  "ECDSA": "ecdsa-sha2-nistp256", "ED25519-SK": "sk-ssh-ed25519@openssh.com",
-                  "ECDSA-SK": "sk-ecdsa-sha2-nistp256@openssh.com", "ED25519-CERT": "ssh-ed25519-cert-v01@openssh.com",
-                  "MLDSA44-ED25519-CERT": "ssh-mldsa44-ed25519-cert", "RSA-CERT": "rsa-sha2-512-cert-v01@openssh.com",
-                  "ECDSA-CERT": "ecdsa-sha2-nistp256-cert-v01@openssh.com"}
+SINGLE = {  # facts that exist exactly once per handshake
+    "kex": re.compile(D + r"kex: algorithm: (%s)\s*$" % TOKEN),
+    "host_key_algorithm": re.compile(D + r"kex: host key algorithm: (%s)\s*$" % TOKEN),
+    "cipher_s2c": re.compile(D + r"kex: server->client cipher: (%s)(?: MAC: (%s|<implicit>))?(?: compression: %s)?\s*$" % (TOKEN, TOKEN, TOKEN)),
+    "cipher_c2s": re.compile(D + r"kex: client->server cipher: (%s)(?: MAC: (%s|<implicit>))?(?: compression: %s)?\s*$" % (TOKEN, TOKEN, TOKEN)),
+    "remote_software": re.compile(D + r"Remote protocol version [\d.]+, remote software version ([A-Za-z0-9_.+~\-]{1,64}(?: [A-Za-z0-9_.+~\-]{1,64})?)\s*$"),
+    "server_host_cert": re.compile(r"^debug1: Server host certificate: (%s) " % TOKEN),
+    "authenticated": re.compile(r"^Authenticated to \S+ \([^)]*\)(?::\d+)? using \"%s\"" % METHODS),
+}
+SIGN = re.compile(D + r"sign_and_send_pubkey: signing using (%s) " % TOKEN)
+SIGN_KEY = re.compile(D + r"sign_and_send_pubkey: using \S+ with (%s) " % TOKEN)
+PARTIAL = re.compile(r"^(?:debug1: )?Authenticated with partial success\.")
+NEXT = re.compile(D + r"Next authentication method: %s" % METHODS)
 
 OPTION_ALLOW = {"batchmode", "connecttimeout", "port", "kexalgorithms", "ciphers", "macs",
                 "hostkeyalgorithms", "pubkeyacceptedalgorithms", "preferredauthentications",
@@ -50,23 +51,57 @@ OPTION_ALLOW = {"batchmode", "connecttimeout", "port", "kexalgorithms", "ciphers
 DEST = re.compile(r"[A-Za-z0-9._@\-]{1,128}")
 
 
-def parse(text):
-    out = {}
-    for line in text.splitlines():
-        for name, rx in PATTERNS:
-            m = rx.search(line)
+def parse(stderr_text):
+    """Parse CLIENT diagnostics (stderr) only. Returns facts; conflicts are recorded in `conflicts`."""
+    out, conflicts = {}, []
+    counts = {}
+    stages, cur = [], None
+    final = None
+    for line in stderr_text.splitlines():
+        for name, rx in SINGLE.items():
+            m = rx.match(line)
             if not m:
                 continue
+            counts[name] = counts.get(name, 0) + 1
+            if counts[name] > 1:
+                if name not in conflicts:
+                    conflicts.append(name)
+                continue
             if name.startswith("cipher_"):
-                out[name] = {"cipher": m.group(1), "mac": m.group(2), "compression": m.group(3)}
-            elif name not in out:
+                mac = m.group(2)
+                out[name] = {"cipher": m.group(1), "mac": None if mac in (None, "<implicit>") else mac}
+            elif name == "authenticated":
+                final = m.group(1)
+            else:
                 out[name] = m.group(1)
-    if "user_key_type" in out:
-        out["user_sig_algorithm"] = KEYTYPE_TO_SIG.get(out["user_key_type"].upper(), None)
-        del out["user_key_type"]
-    out["mux_reused"] = bool(re.search(r"mux_client_|Control socket|ControlSocket|multiplex", text))
-    low = text.lower()
-    if "authentication succeeded" in low or "authenticated to" in low:
+        m = NEXT.match(line)
+        if m:
+            cur = {"method": m.group(1), "signature_performed": False, "sig_algorithm": None, "succeeded": False, "key_type": None}
+            stages.append(cur)
+            continue
+        m = SIGN_KEY.match(line)
+        if m and cur is not None:
+            cur["key_type"] = m.group(1)
+        m = SIGN.match(line)
+        if m and cur is not None and cur["method"] == "publickey":
+            if cur["signature_performed"]:  # a second signing inside one attempt: start a new attempt record
+                cur = dict(cur, succeeded=False)
+                stages.append(cur)
+            cur["signature_performed"], cur["sig_algorithm"] = True, m.group(1)
+        if PARTIAL.match(line) and cur is not None:
+            cur["succeeded"] = True
+    if final and stages and stages[-1]["method"] == final:
+        stages[-1]["succeeded"] = True
+    elif final:
+        stages.append({"method": final, "signature_performed": False, "sig_algorithm": None, "succeeded": True, "key_type": None})
+    for name in conflicts:           # a conflicting fact is discarded entirely: neither value can be trusted
+        out.pop(name, None)
+    out["auth_stages"] = stages
+    out["auth_final_method"] = final
+    out["conflicts"] = conflicts
+    out["mux_reused"] = bool(re.search(r"^debug1: (?:mux_client_|auto-mux:|Control socket)", stderr_text, re.M))
+    low = stderr_text.lower()
+    if final and not conflicts:
         out["outcome"] = "authenticated"
     elif "host key verification failed" in low or "remote host identification has changed" in low:
         out["outcome"] = "host_key_failed"
@@ -78,7 +113,7 @@ def parse(text):
         out["outcome"] = "unreachable"
     else:
         out["outcome"] = "unknown"
-    m = re.search(r"no matching (key exchange method|host key type|cipher|MAC) found", text)
+    m = re.search(r"no matching (key exchange method|host key type|cipher|MAC) found", stderr_text)
     if m:
         out["mismatch_category"] = m.group(1)
     return out
@@ -86,21 +121,45 @@ def parse(text):
 
 def render(facts):
     lines = []
-    for k in ("outcome", "mismatch_category", "remote_software", "kex", "server_host_key_type", "host_key_algorithm", "host_cert_type",
-              "host_ca_key_type", "auth_method", "user_sig_algorithm", "mux_reused"):
+    for k in ("outcome", "mismatch_category", "remote_software", "kex", "host_key_algorithm", "server_host_cert", "auth_final_method",
+              "mux_reused", "via_proxy", "client_config_checked", "untrusted_stdout_ignored"):
         if k in facts:
             lines.append("%s: %s" % (k, facts[k]))
     for k in ("cipher_c2s", "cipher_s2c"):
         if k in facts:
-            v = facts[k]
-            lines.append("%s: cipher=%s mac=%s" % (k, v["cipher"], v["mac"] or "(aead)"))
+            lines.append("%s: cipher=%s mac=%s" % (k, facts[k]["cipher"], facts[k]["mac"] or "(aead)"))
+    for i, s in enumerate(facts.get("auth_stages", [])):
+        lines.append("auth_stage[%d]: method=%s key_type=%s signature_performed=%s sig_algorithm=%s succeeded=%s" % (
+            i, s["method"], s.get("key_type"), s["signature_performed"], s["sig_algorithm"], s["succeeded"]))
+    if facts.get("conflicts"):
+        lines.append("conflicts: %s (duplicate diagnostics: possible injection -> UNKNOWN)" % ",".join(facts["conflicts"]))
     return "\n".join(lines) + "\n"
+
+
+def effective_client_config(dest, ssh_config, options=()):
+    """`ssh -G` (no network): only an allowlist is kept. Used to prove ControlMaster/ControlPath/proxy state."""
+    cmd = ["ssh", "-G", "-o", "ControlMaster=no", "-o", "ControlPath=none"]
+    if ssh_config:
+        cmd += ["-F", ssh_config]
+    for opt in options:
+        cmd += ["-o", opt]
+    cmd += ["--", dest]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL)
+    if p.returncode != 0:
+        return None
+    keep = {}
+    for line in p.stdout.splitlines():
+        k, _, v = line.partition(" ")
+        if k in ("controlmaster", "controlpath", "proxyjump", "proxycommand", "stricthostkeychecking", "kexalgorithms",
+                 "hostkeyalgorithms", "pubkeyacceptedalgorithms", "ciphers", "macs", "casignaturealgorithms"):
+            keep[k] = v.strip()
+    return keep
 
 
 def run(dest, ssh_config=None, timeout=10, options=()):
     if not DEST.fullmatch(dest) or dest.startswith("-"):
         raise SystemExit("refusing destination with unexpected characters")
-    cmd = ["ssh", "-v", "-o", "BatchMode=yes", "-o", "ConnectTimeout=%d" % int(timeout),
+    cmd = ["ssh", "-vvv", "-o", "BatchMode=yes", "-o", "ConnectTimeout=%d" % int(timeout),
            "-o", "ControlMaster=no", "-o", "ControlPath=none",  # never reuse an existing (possibly classical) session
            "-o", "StrictHostKeyChecking=yes"]
     if ssh_config:
@@ -111,10 +170,44 @@ def run(dest, ssh_config=None, timeout=10, options=()):
             raise SystemExit("ssh option not allowed: %s" % key)
         cmd += ["-o", opt]
     cmd += ["--", dest, "true"]
+    cfg = effective_client_config(dest, ssh_config, options)
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout + 20, stdin=subprocess.DEVNULL)
-    facts = parse(p.stderr + "\n" + p.stdout)  # raw text stays in memory only
+    facts = parse(p.stderr)      # stdout is deliberately NOT parsed: it is controlled by the remote server
+    facts["untrusted_stdout_ignored"] = bool(p.stdout.strip())
     facts["ssh_exit_status"] = p.returncode
+    if p.returncode != 0 and facts["outcome"] == "authenticated":
+        facts["outcome"] = "unknown"          # the client itself did not report success
+    facts["client_config_checked"] = cfg is not None
+    facts["via_proxy"] = bool(cfg and (cfg.get("proxyjump", "none") not in ("none", "") or cfg.get("proxycommand", "none") not in ("none", "")))
+    facts["mux_disabled"] = bool(cfg and cfg.get("controlpath", "none") == "none" and cfg.get("controlmaster") in ("false", "no"))
+    facts["client_config"] = cfg
     return facts
+
+
+def to_evidence(facts):
+    """Map allowlisted facts to the policy-engine `connection` dict. Unprovable facts become None/invalid -> UNKNOWN.
+
+    Returns (connection_dict, limitations). A proxied connection or conflicting diagnostics is NOT returned as proof."""
+    lim = []
+    stages = [{k: s[k] for k in ("method", "signature_performed", "sig_algorithm", "succeeded")} for s in facts.get("auth_stages", [])]
+    ok = facts.get("outcome") == "authenticated" and not facts.get("conflicts") and facts.get("ssh_exit_status", 0) == 0
+    if facts.get("conflicts"):
+        lim.append("conflicting duplicate diagnostics (possible server-side injection)")
+    if facts.get("via_proxy"):
+        lim.append("ProxyJump/ProxyCommand hops are not individually proven by this record")
+    if facts.get("client_config_checked") is not True:
+        lim.append("effective client config not checked")
+    cs, sc = facts.get("cipher_c2s"), facts.get("cipher_s2c")
+    hk = facts.get("host_key_algorithm")
+    key_types = [s.get("key_type") for s in facts.get("auth_stages", []) if s.get("signature_performed")]
+    user_cert = None if not key_types else any(str(t).upper().endswith("-CERT") for t in key_types if t)
+    c = {"kex": facts.get("kex"), "host_sig": hk, "outcome": facts.get("outcome"),
+         "auth_final_success": bool(ok), "auth_stages": stages,
+         "cipher_c2s": cs, "cipher_s2c": sc,
+         "mux_reused": bool(facts.get("mux_reused")), "mux_disabled": bool(facts.get("mux_disabled")),
+         "host_cert": {"present": bool(facts.get("server_host_cert")) or (hk is not None and "-cert" in hk), "ca_sig": None} if hk else None,
+         "user_cert": {"present": user_cert, "ca_sig": None} if user_cert is not None else None}
+    return c, lim
 
 
 def main():
@@ -134,24 +227,6 @@ def main():
     sys.stdout.write(render(facts))
     if "ssh_exit_status" in facts:
         print("ssh_exit_status: %s" % facts["ssh_exit_status"])
-
-
-
-
-def to_evidence(facts):
-    """Map allowlisted facts to the policy-engine 'connection' dict. Missing facts stay missing (-> UNKNOWN)."""
-    c = {"kex": facts.get("kex"), "host_sig": facts.get("host_key_algorithm") or facts.get("server_host_key_type"),
-         "user_sig": facts.get("user_sig_algorithm"), "auth_method": facts.get("auth_method"),
-         "mux_reused": bool(facts.get("mux_reused")) or facts.get("outcome") != "authenticated"}
-    if facts.get("outcome") != "authenticated":
-        c["user_sig"] = None
-    cs = facts.get("cipher_c2s") or {}
-    c["cipher"], c["mac"] = cs.get("cipher"), (cs.get("mac") if cs.get("mac") not in (None, "<implicit>") else None)
-    if facts.get("host_cert_type"):
-        c["host_cert"], c["ca_sig"] = True, facts.get("host_ca_key_type")
-    c["mux_reused"] = bool(facts.get("mux_reused"))
-    c["outcome"] = facts.get("outcome")
-    return c
 
 
 if __name__ == "__main__":
